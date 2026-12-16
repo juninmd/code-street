@@ -134,7 +134,7 @@ const CrashGame = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Game Area */}
-                <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-200 p-6 flex flex-col items-center justify-center min-h-[400px] relative overflow-hidden">
+                <div className="lg:col-span-2 bg-surface rounded-card shadow-card ring-1 ring-line p-6 flex flex-col items-center justify-center min-h-[400px] relative overflow-hidden">
                     {/* Multiplier Display */}
                     <div className="relative z-10 text-center">
                         <div className={`text-7xl md:text-9xl font-black font-mono tracking-tighter ${
@@ -174,7 +174,7 @@ const CrashGame = () => {
                 </div>
 
                 {/* Control Panel */}
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 flex flex-col">
+                <div className="bg-surface rounded-card shadow-card ring-1 ring-line p-6 flex flex-col">
                     <h3 className="font-bold text-lg text-gray-900 mb-6 flex items-center gap-2">
                         <DollarSign className="w-5 h-5 text-emerald-600" /> Control Panel
                     </h3>
@@ -241,7 +241,7 @@ const CrashGame = () => {
             {/* History */}
             {history.length > 0 && (
                 <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-200 flex items-center gap-2 overflow-x-auto">
-                    <span className="text-sm font-bold text-gray-400 uppercase tracking-wider shrink-0 mr-2">History:</span>
+                    <span className="text-sm font-bold text-gray-400 shrink-0 mr-2">History:</span>
                     {history.map((h, i) => (
                         <span
                             key={i}

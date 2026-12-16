@@ -98,7 +98,7 @@ const Agency = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="bg-gradient-to-br from-indigo-900 to-slate-900 rounded-2xl p-6 text-white shadow-xl flex items-center justify-between border border-indigo-500/30">
                     <div>
-                        <p className="text-indigo-200 text-sm font-bold uppercase tracking-wider mb-1">Agency Revenue</p>
+                        <p className="text-indigo-200 text-sm font-bold mb-1">Agency Revenue</p>
                         <h2 className="text-4xl font-extrabold">{formatCurrency(revenue)}</h2>
                     </div>
                     <div className="bg-indigo-500/20 p-4 rounded-xl border border-indigo-400/30">
@@ -108,7 +108,7 @@ const Agency = () => {
 
                 <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex items-center justify-between">
                     <div>
-                        <p className="text-gray-500 text-sm font-bold uppercase tracking-wider mb-1">Total Clients</p>
+                        <p className="text-gray-500 text-sm font-bold mb-1">Total Clients</p>
                         <h2 className="text-3xl font-extrabold text-gray-900">{clients.length}</h2>
                     </div>
                     <div className="bg-blue-50 p-4 rounded-xl">
@@ -118,7 +118,7 @@ const Agency = () => {
 
                 <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex items-center justify-between">
                     <div>
-                        <p className="text-gray-500 text-sm font-bold uppercase tracking-wider mb-1">Win Rate</p>
+                        <p className="text-gray-500 text-sm font-bold mb-1">Win Rate</p>
                         <h2 className="text-3xl font-extrabold text-gray-900">
                             {clients.length > 0 ? Math.round((clients.filter(c => c.status === 'won').length / clients.length) * 100) : 0}%
                         </h2>
@@ -260,7 +260,7 @@ const Agency = () => {
             </div>
 
             {/* Pipeline List */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="bg-surface rounded-card shadow-card ring-1 ring-line overflow-hidden">
                 <div className="p-6 border-b border-gray-100 flex items-center justify-between">
                     <h3 className="font-bold text-lg text-gray-900 flex items-center gap-2">
                         <Building className="w-5 h-5 text-gray-400" />

@@ -82,7 +82,7 @@ const OptionsChain = ({ featureId, currentPrice }) => {
     };
 
     return (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mt-6">
+        <div className="bg-surface rounded-card shadow-card ring-1 ring-line overflow-hidden mt-6">
             <div className="p-4 bg-gray-50 border-b border-gray-200 flex justify-between items-center">
                 <h3 className="font-bold text-gray-900 flex items-center gap-2">
                     <DollarSign className="w-5 h-5 text-emerald-600" />
@@ -95,11 +95,11 @@ const OptionsChain = ({ featureId, currentPrice }) => {
                 <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50">
                         <tr>
-                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Type</th>
-                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Strike Price</th>
-                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Premium</th>
-                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Total Cost</th>
-                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Action</th>
+                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Type</th>
+                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500">Strike Price</th>
+                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500">Premium</th>
+                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500">Total Cost</th>
+                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500">Action</th>
                         </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">

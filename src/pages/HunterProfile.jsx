@@ -108,7 +108,7 @@ const HunterProfile = () => {
             <div className="absolute top-0 right-0 p-4 opacity-10">
                 <Briefcase className="w-24 h-24" />
             </div>
-            <p className="text-gray-400 text-xs font-bold uppercase tracking-wider mb-1">Market Opportunity</p>
+            <p className="text-gray-400 text-xs font-bold mb-1">Market Opportunity</p>
             <div className="flex items-center">
                 <span className="text-3xl font-extrabold tracking-tight text-white">${(stats.active_bounty || 0).toLocaleString()}</span>
             </div>
@@ -120,7 +120,7 @@ const HunterProfile = () => {
              <div className="absolute top-0 right-0 p-4 opacity-10">
                 <Clock className="w-24 h-24" />
             </div>
-            <p className="text-emerald-300 text-xs font-bold uppercase tracking-wider mb-1">In Progress</p>
+            <p className="text-emerald-300 text-xs font-bold mb-1">In Progress</p>
             <div className="flex items-center">
                 <span className="text-3xl font-extrabold tracking-tight text-white">${myPotentialEarnings.toLocaleString()}</span>
                 {activeBounties.length > 0 && <span className="ml-2 px-2 py-0.5 bg-emerald-500/20 text-emerald-300 text-xs rounded-full border border-emerald-500/30">{activeBounties.length} active</span>}
@@ -133,7 +133,7 @@ const HunterProfile = () => {
              <div className="absolute top-0 right-0 p-4 opacity-10">
                 <Wallet className="w-24 h-24" />
             </div>
-            <p className="text-yellow-100 text-xs font-bold uppercase tracking-wider mb-1">Wallet Balance</p>
+            <p className="text-yellow-100 text-xs font-bold mb-1">Wallet Balance</p>
             <div className="flex items-center justify-between">
                 <div>
                     <span className="text-3xl font-extrabold tracking-tight text-white">${walletBalance.toLocaleString()}</span>

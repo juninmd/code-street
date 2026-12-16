@@ -119,7 +119,7 @@ const Empire = () => {
                                 <DollarSign className="w-8 h-8 text-emerald-400" />
                             </div>
                             <div>
-                                <p className="text-purple-200 text-sm font-bold uppercase tracking-wider">Liquid Net Worth</p>
+                                <p className="text-purple-200 text-sm font-bold">Liquid Net Worth</p>
                                 <p className="text-3xl font-black text-white">${cashBalance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
                             </div>
                         </div>
@@ -129,7 +129,7 @@ const Empire = () => {
                                 <Activity className="w-8 h-8 text-cyan-400" />
                             </div>
                             <div>
-                                <p className="text-purple-200 text-sm font-bold uppercase tracking-wider">Idle Income Rate</p>
+                                <p className="text-purple-200 text-sm font-bold">Idle Income Rate</p>
                                 <p className="text-3xl font-black text-cyan-400">+${totalIncomePerSecond.toLocaleString()}/sec</p>
                             </div>
                         </div>
@@ -138,7 +138,7 @@ const Empire = () => {
             </div>
 
             {/* Asset Store */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sm:p-8">
+            <div className="bg-surface rounded-card shadow-card ring-1 ring-line p-6 sm:p-8">
                 <h3 className="font-bold text-xl text-gray-900 mb-6 flex items-center gap-2">
                     <Server className="w-6 h-6 text-indigo-600" />
                     Infrastructure Store

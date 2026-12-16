@@ -80,7 +80,7 @@ const ICO = () => {
     };
 
     return (
-        <div className="max-w-4xl mx-auto p-4 space-y-6">
+        <div className="max-w-4xl mx-auto space-y-6">
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-3xl font-bold text-gray-900 flex items-center">
@@ -92,7 +92,7 @@ const ICO = () => {
             </div>
 
             {phase === 'setup' && (
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center space-y-6 animate-fade-in-up">
+                <div className="bg-surface rounded-card shadow-card ring-1 ring-line p-8 text-center space-y-6 animate-fade-in-up">
                     <Rocket className="w-16 h-16 text-emerald-500 mx-auto animate-bounce" />
                     <h2 className="text-2xl font-bold">Ready to become a crypto billionaire?</h2>
                     <p className="text-gray-600 max-w-md mx-auto">
@@ -110,14 +110,14 @@ const ICO = () => {
             )}
 
             {(phase === 'presale' || phase === 'hype' || phase === 'public') && (
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-8 animate-fade-in-up">
+                <div className="bg-surface rounded-card shadow-card ring-1 ring-line p-6 space-y-8 animate-fade-in-up">
                     <div className="flex flex-col md:flex-row justify-between items-center bg-gray-50 p-6 rounded-lg border border-gray-100">
                         <div>
-                            <span className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Token Name</span>
+                            <span className="text-sm font-semibold text-gray-500">Token Name</span>
                             <div className="text-3xl font-black text-gray-900">{tokenName}</div>
                         </div>
                         <div className="text-right mt-4 md:mt-0">
-                            <span className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Ticker</span>
+                            <span className="text-sm font-semibold text-gray-500">Ticker</span>
                             <div className="text-3xl font-black text-emerald-600">${tokenTicker}</div>
                         </div>
                     </div>
@@ -141,7 +141,7 @@ const ICO = () => {
 
                     <div className="space-y-2">
                         <div className="flex justify-between text-sm font-medium">
-                            <span className="text-gray-500 uppercase tracking-wider">
+                            <span className="text-gray-500">
                                 Current Phase: <span className="text-emerald-600 font-bold">{phase.toUpperCase()}</span>
                             </span>
                             <span className="text-gray-500">{Math.floor(progress)}% Complete</span>

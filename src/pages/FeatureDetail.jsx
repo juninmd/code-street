@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { ChevronUp, ArrowLeft, MessageSquare, Send, DollarSign, Briefcase, Share2, FileText, X } from 'lucide-react';
 import { format } from 'date-fns';
 import confetti from 'canvas-confetti';
+import PageFallback from '../components/PageFallback';
 import ShareBountyModal from '../components/ShareBountyModal';
 import PriceChart from '../components/PriceChart';
 import AnalystRating from '../components/AnalystRating';
@@ -231,29 +232,35 @@ const FeatureDetail = () => {
       }
   };
 
-  if (loading) return <div className="text-center py-12">Loading...</div>;
-  if (!feature) return <div className="text-center py-12">Feature not found.</div>;
+  if (loading) return <PageFallback />;
+  if (!feature) return (
+    <div className="max-w-md mx-auto text-center py-16 space-y-4">
+      <p className="text-lg font-semibold text-ink">Feature not found.</p>
+      <Link to="/" className="inline-flex items-center h-11 px-5 rounded-xl text-sm font-semibold text-white bg-brand hover:bg-brand-strong">Back to the exchange</Link>
+    </div>
+  );
 
   return (
     <div className="max-w-4xl mx-auto">
-      <button onClick={() => navigate(-1)} className="mb-6 flex items-center text-gray-500 hover:text-gray-900 transition-colors">
-          <ArrowLeft className="w-4 h-4 mr-1" /> Back
+      <button type="button" onClick={() => navigate(-1)} className="mb-4 -ml-2 inline-flex items-center h-11 px-2 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted transition-colors">
+          <ArrowLeft className="w-4 h-4 mr-1" aria-hidden="true" /> Back
       </button>
 
-      <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden mb-8">
-          <div className="p-8">
-              <div className="flex items-start gap-6">
+      <div className="bg-surface rounded-card shadow-card ring-1 ring-line overflow-hidden mb-8">
+          <div className="p-5 sm:p-8">
+              <div className="flex items-start gap-4 sm:gap-6">
                   <button
                     onClick={handleVote}
-                    className="flex-shrink-0 flex flex-col items-center justify-center w-16 h-20 bg-emerald-50 rounded-lg border border-emerald-200 text-emerald-600 hover:border-emerald-300 hover:text-emerald-700 transition-colors group"
+                    aria-label={`Upvote ${feature.title}`}
+                    className="flex-shrink-0 flex flex-col items-center justify-center w-14 h-18 sm:w-16 sm:h-20 bg-brand-soft rounded-xl ring-1 ring-emerald-200 text-brand-strong hover:ring-emerald-300 transition-colors group"
                   >
                     <ChevronUp className="w-6 h-6 group-hover:-translate-y-0.5 transition-transform" />
                     <span className="text-lg font-bold">{feature.votes}</span>
                   </button>
-                  <div className="flex-1">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-3">
-                            <h1 className="text-2xl font-bold text-gray-900">{feature.title}</h1>
+                  <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
+                        <div className="flex flex-wrap items-center gap-3 min-w-0">
+                            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">{feature.title}</h1>
                             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                                     feature.status === 'live' ? 'bg-green-100 text-green-800' :
                                     feature.status === 'in_progress' ? 'bg-yellow-100 text-yellow-800' :
@@ -265,26 +272,29 @@ const FeatureDetail = () => {
                         </div>
                         <button
                             onClick={() => setShowShareModal(true)}
-                            className="inline-flex items-center px-3 py-1.5 border border-emerald-200 shadow-sm text-xs font-bold rounded-md text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors"
+                            type="button"
+                            className="inline-flex items-center h-11 sm:h-9 px-3 rounded-lg ring-1 ring-emerald-200 text-sm font-semibold text-brand-strong bg-brand-soft hover:bg-emerald-100 transition-colors"
                         >
                             <Share2 className="w-4 h-4 mr-1.5" />
                             Share Asset Card
                         </button>
                       </div>
-                      <p className="text-gray-600 text-lg leading-relaxed">{feature.description}</p>
+                      <p className="text-ink-muted text-base sm:text-lg leading-relaxed">{feature.description}</p>
 
                       {/* Wealth Tools */}
                       <div className="flex gap-2 mt-4 flex-wrap">
                         <button
                             onClick={() => setShowBusinessPlan(true)}
-                            className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500"
+                            type="button"
+                            className="inline-flex items-center h-11 px-4 rounded-xl ring-1 ring-line-strong text-sm font-medium text-ink bg-surface hover:bg-surface-muted"
                         >
                             <FileText className="w-4 h-4 mr-2 text-emerald-600" />
                             Generate Business Plan
                         </button>
                         <button
                             onClick={() => setShowHackerLeakModal(true)}
-                            className="inline-flex items-center px-4 py-2 border border-green-900/50 shadow-sm text-sm font-bold rounded-md text-green-400 bg-black hover:bg-green-950 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors"
+                            type="button"
+                            className="inline-flex items-center h-11 px-4 rounded-xl text-sm font-semibold text-green-300 bg-night ring-1 ring-green-900/60 hover:bg-green-950 transition-colors"
                         >
                             <Terminal className="w-4 h-4 mr-2 text-green-500" />
                             Buy Insider Intel
@@ -308,7 +318,7 @@ const FeatureDetail = () => {
 
                           <div className="flex justify-between items-start mb-6">
                               <div>
-                                  <p className="text-emerald-200 text-xs font-bold uppercase tracking-wider mb-1">Current Stock Price</p>
+                                  <p className="text-emerald-200 text-xs font-bold mb-1">Current Stock Price</p>
                                   <h3 className="text-4xl font-extrabold flex items-baseline">
                                       ${(feature.current_price || 1.00).toFixed(2)}
                                       <span className={`text-sm ml-2 font-mono ${(feature.day_change || 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
@@ -318,11 +328,11 @@ const FeatureDetail = () => {
                               </div>
                               <div className="text-right flex flex-col items-end gap-2">
                                   <div>
-                                      <p className="text-emerald-200 text-xs font-bold uppercase tracking-wider mb-1">Market Cap</p>
+                                      <p className="text-emerald-200 text-xs font-bold mb-1">Market Cap</p>
                                       <p className="text-xl font-bold font-mono">${(feature.pledged_amount || 0).toLocaleString()}</p>
                                   </div>
                                   <div>
-                                      <p className="text-red-300 text-xs font-bold uppercase tracking-wider mb-1">Short Interest</p>
+                                      <p className="text-red-300 text-xs font-bold mb-1">Short Interest</p>
                                       <p className="text-md font-bold font-mono text-red-400">${(feature.short_amount || 0).toLocaleString()}</p>
                                   </div>
                               </div>
@@ -410,7 +420,7 @@ const FeatureDetail = () => {
 
                       {isAdmin && (
                           <div className="mt-4 p-4 bg-gray-50 rounded border border-gray-200">
-                              <span className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-2">Admin: Update Status</span>
+                              <span className="text-xs font-bold text-gray-500 block mb-2">Admin: Update Status</span>
                               <div className="flex gap-2">
                                   {['under_review', 'planned', 'in_progress', 'live'].map(s => (
                                       <button
@@ -464,7 +474,7 @@ const FeatureDetail = () => {
                 </div>
                 <div className="p-6 space-y-6">
                     <div>
-                        <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Executive Summary</h4>
+                        <h4 className="text-xs font-bold text-gray-400 mb-1">Executive Summary</h4>
                         <p className="text-gray-800 font-medium">{feature.description}</p>
                     </div>
 
@@ -484,7 +494,7 @@ const FeatureDetail = () => {
                     </div>
 
                     <div>
-                        <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Go-to-Market Strategy</h4>
+                        <h4 className="text-xs font-bold text-gray-400 mb-1">Go-to-Market Strategy</h4>
                         <ul className="list-disc list-inside text-sm text-gray-600 space-y-1">
                             <li>Launch MVP on CodeStreet Exchange.</li>
                             <li>Target early adopters in {feature.category} sector.</li>

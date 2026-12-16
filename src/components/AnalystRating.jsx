@@ -72,7 +72,7 @@ const AnalystRating = ({ title, description, currentPrice = 0 }) => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
         <div className={`p-4 rounded-lg border flex flex-col items-center justify-center text-center ${color}`}>
-            <span className="text-xs font-bold uppercase tracking-wider opacity-75">Rating</span>
+            <span className="text-xs font-bold opacity-75">Rating</span>
             <span className="text-2xl font-black">{rating}</span>
         </div>
 
