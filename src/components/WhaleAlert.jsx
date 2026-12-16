@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { DollarSign, Activity } from 'lucide-react';
+import { DollarSign, X } from 'lucide-react';
+import usePolling from '../hooks/usePolling';
 
 const WhaleAlert = () => {
     const [alert, setAlert] = useState(null);
@@ -22,43 +23,39 @@ const WhaleAlert = () => {
         fetchInitial();
     }, []);
 
-    // Polling
-    useEffect(() => {
-        const interval = setInterval(async () => {
-            try {
-                const res = await fetch('/api/pledges/recent');
-                const json = await res.json();
-                const pledges = json.data || [];
+    // Polling (paused while the tab is hidden)
+    usePolling(async () => {
+        try {
+            const res = await fetch('/api/pledges/recent');
+            const json = await res.json();
+            const pledges = json.data || [];
 
-                if (pledges.length === 0) return;
+            if (pledges.length === 0) return;
 
-                const newPledges = pledges.filter(p => p.id > lastPledgeIdRef.current);
-                if (newPledges.length > 0) {
-                    // Update baseline to the newest one
-                    lastPledgeIdRef.current = newPledges[0].id;
+            const newPledges = pledges.filter(p => p.id > lastPledgeIdRef.current);
+            if (newPledges.length > 0) {
+                // Update baseline to the newest one
+                lastPledgeIdRef.current = newPledges[0].id;
 
-                    // Find the most significant whale in this batch
-                    const whale = newPledges.find(p => p.amount >= 50);
-                    if (whale) {
-                        setAlert(whale);
-                        triggerConfetti();
+                // Find the most significant whale in this batch
+                const whale = newPledges.find(p => p.amount >= 50);
+                if (whale) {
+                    setAlert(whale);
+                    triggerConfetti();
 
-                        // Auto dismiss
-                        setTimeout(() => setAlert(null), 8000);
-                    }
+                    // Auto dismiss
+                    setTimeout(() => setAlert(null), 8000);
                 }
-            } catch (err) {
-                console.error("Polling failed", err);
             }
-        }, 10000);
-
-        return () => clearInterval(interval);
-    }, []);
+        } catch (err) {
+            console.error("Polling failed", err);
+        }
+    }, 10000, { immediate: false });
 
     const triggerConfetti = () => {
         const duration = 3000;
         const animationEnd = Date.now() + duration;
-        const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 100 };
+        const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 100, disableForReducedMotion: true };
 
         const randomInRange = (min, max) => Math.random() * (max - min) + min;
 
@@ -78,19 +75,25 @@ const WhaleAlert = () => {
     if (!alert) return null;
 
     return (
-        <div className="fixed bottom-4 left-4 z-50 animate-in slide-in-from-bottom duration-500">
-            <div className="bg-emerald-900 border-2 border-emerald-500 text-white p-4 rounded-xl shadow-2xl flex items-center gap-4 max-w-sm">
-                <div className="bg-emerald-500/20 p-3 rounded-full animate-pulse">
-                    <DollarSign className="w-8 h-8 text-emerald-400" />
+        <div role="status" aria-live="polite" className="fixed bottom-24 lg:bottom-6 inset-x-4 sm:inset-x-auto sm:left-6 z-50 animate-fade-in-up">
+            <div className="bg-night text-white p-4 rounded-2xl shadow-raised ring-1 ring-emerald-500/40 flex items-center gap-4 sm:w-96">
+                <div className="shrink-0 grid place-items-center w-12 h-12 rounded-full bg-emerald-500/15 text-emerald-300">
+                    <DollarSign className="w-6 h-6" aria-hidden="true" />
                 </div>
-                <div>
-                    <h4 className="font-extrabold text-lg text-emerald-300 uppercase tracking-wider flex items-center gap-2">
-                        Whale Alert! <Activity className="w-4 h-4" />
-                    </h4>
-                    <p className="text-sm font-medium">
-                        Someone just dropped <span className="text-emerald-400 font-bold">${alert.amount}</span> on "{alert.title}"!
+                <div className="flex-1 min-w-0">
+                    <h4 className="font-semibold text-emerald-300">Whale alert</h4>
+                    <p className="text-sm text-gray-200">
+                        Someone just dropped <span className="text-white font-semibold">${alert.amount}</span> on &ldquo;{alert.title}&rdquo;!
                     </p>
                 </div>
+                <button
+                    type="button"
+                    onClick={() => setAlert(null)}
+                    aria-label="Dismiss"
+                    className="-m-2 grid place-items-center w-11 h-11 rounded-full text-gray-400 hover:text-white hover:bg-white/10"
+                >
+                    <X className="w-4 h-4" aria-hidden="true" />
+                </button>
             </div>
         </div>
     );
