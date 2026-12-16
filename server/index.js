@@ -27,8 +27,19 @@ app.use(cors());
 app.use(express.json());
 
 const path = require('path');
-// Serve static files from the 'dist' directory
-app.use(express.static(path.join(__dirname, '../dist')));
+// Serve static files from the 'dist' directory. Vite fingerprints everything under /assets, so those
+// files never change and can be cached for a year; the HTML shell and the service worker must be
+// revalidated on every load so a deploy is picked up.
+const distDir = path.join(__dirname, '../dist');
+app.use(express.static(distDir, {
+  setHeaders: (res, filePath) => {
+    if (filePath.startsWith(path.join(distDir, 'assets') + path.sep)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    } else if (/(?:\.html|sw\.js|registerSW\.js|\.webmanifest)$/.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  },
+}));
 
 
 
@@ -185,7 +196,7 @@ app.get('/api/features', async (req, res) => {
   try {
     const [rows, recentPledges] = await Promise.all([
         dbAll(sql, params),
-        dbAll('SELECT feature_id, amount, created_at FROM pledges ORDER BY created_at DESC LIMIT 1000')
+        dbAll('SELECT feature_id, amount, created_at FROM pledges ORDER BY created_at DESC, id DESC LIMIT 1000')
     ]);
 
     // Group once instead of scanning all recent pledges for every feature (was O(features x pledges))
@@ -197,10 +208,9 @@ app.get('/api/features', async (req, res) => {
     }
 
     const data = rows.map(row => {
-        // Get recent pledges for this feature to build a sparkline
-        let deltas = (pledgesByFeature.get(row.id) || [])
-            .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
-            .map(p => p.amount);
+        // Recent pledges for this feature, oldest first, to build a sparkline. The query already returns
+        // them newest first (created_at, id), so reversing is enough; no per-row Date parsing.
+        let deltas = (pledgesByFeature.get(row.id) || []).map(p => p.amount).reverse();
 
         // Convert deltas to cumulative history for trend line
         let runningTotal = 0;
@@ -1374,7 +1384,8 @@ app.post('/api/agency/proposal', async (req, res) => {
 
 // SPA catch-all: Serve index.html for any unknown routes
 app.get(/.*/, (req, res) => {
-  res.sendFile(path.join(__dirname, '../dist/index.html'));
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(distDir, 'index.html'));
 });
 
 if (require.main === module) {

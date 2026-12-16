@@ -37,6 +37,33 @@ describe('API Endpoints', () => {
     });
   });
 
+  describe('GET /api/features sparkline', () => {
+    it('builds the sparkline as a running total of pledges, oldest first', async () => {
+      const { lastID } = await new Promise((resolve, reject) => {
+        db.run("INSERT INTO features (title, category) VALUES ('Spark', 'frontend')", function (err) {
+          if (err) reject(err); else resolve(this);
+        });
+      });
+      await new Promise((resolve) => {
+        db.serialize(() => {
+          db.run("DELETE FROM pledges");
+          // Inserted out of order: the sparkline must follow created_at, then id for equal timestamps.
+          db.run("INSERT INTO pledges (feature_id, amount, created_at) VALUES (?, 30, '2026-01-03 00:00:00')", [lastID]);
+          db.run("INSERT INTO pledges (feature_id, amount, created_at) VALUES (?, 10, '2026-01-01 00:00:00')", [lastID]);
+          db.run("INSERT INTO pledges (feature_id, amount, created_at) VALUES (?, 20, '2026-01-02 00:00:00')", [lastID]);
+          db.run("INSERT INTO pledges (feature_id, amount, created_at) VALUES (?, 5, '2026-01-02 00:00:00')", [lastID]);
+          db.run("INSERT INTO pledges (feature_id, amount, created_at) VALUES (?, 1, '2026-01-04 00:00:00')", [lastID], resolve);
+        });
+      });
+
+      const res = await request(app).get('/api/features');
+      expect(res.statusCode).toEqual(200);
+      const spark = res.body.data.find((f) => f.id === lastID);
+      expect(spark.sparkline_data).toEqual([10, 30, 35, 65, 66]);
+      await new Promise((resolve) => db.run("DELETE FROM pledges", resolve));
+    });
+  });
+
   describe('POST /api/features', () => {
       it('should create a feature', async () => {
           const res = await request(app).post('/api/features').send({
