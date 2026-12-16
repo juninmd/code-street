@@ -1,13 +1,13 @@
 import React from 'react';
 
 const Sparkline = ({ data }) => {
-    if (!data || data.length < 2) return <div className="h-8 w-24 bg-gray-50 rounded animate-pulse"></div>;
+    if (!data || data.length < 2) return <div className="ml-auto h-6 w-20 rounded bg-surface-muted" aria-hidden="true"></div>;
 
     // Determine trend
     const start = data[0];
     const end = data[data.length - 1];
     const isPositive = end >= start;
-    const color = isPositive ? '#10B981' : '#EF4444'; // Emerald-500 or Red-500
+    const color = isPositive ? '#059669' : '#dc2626'; // brand / down
 
     // Normalize
     const min = Math.min(...data);
@@ -26,11 +26,11 @@ const Sparkline = ({ data }) => {
 
     return (
         <div className="flex flex-col items-end">
-             <svg width="80" height="24" viewBox="0 0 100 100" preserveAspectRatio="none" className="overflow-visible">
+             <svg width="80" height="24" viewBox="0 0 100 100" preserveAspectRatio="none" className="overflow-visible" aria-hidden="true">
                 <polyline
                     fill="none"
                     stroke={color}
-                    strokeWidth="8"
+                    strokeWidth="2"
                     points={points}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -41,4 +41,5 @@ const Sparkline = ({ data }) => {
     );
 };
 
-export default Sparkline;
+// Memoized: the board re-renders rows on every vote, but a row's history rarely changes.
+export default React.memo(Sparkline);

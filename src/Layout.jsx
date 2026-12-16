@@ -1,19 +1,294 @@
-import React, { useState, useEffect } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
-import { Mic, MessageSquare, Map, PartyPopper, PlusCircle, Briefcase, Download, X, PieChart, AlertCircle, User, Activity, Brain, Building2, Crown, Rocket, Globe } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import {
+  Mic, MessageSquare, Map, PartyPopper, Briefcase, Download, X, PieChart, AlertCircle, User,
+  Activity, Brain, Building2, Crown, Rocket, Globe, LayoutGrid, ChevronDown,
+} from 'lucide-react';
 import LiveTicker from './components/LiveTicker';
 import IPOAlert from './components/IPOAlert';
 
-const Layout = () => {
+// Navigation lives in one place so the desktop bar, the "More" menu and the mobile tab bar stay in sync.
+const PRIMARY_NAV = [
+  { to: '/', label: 'Exchange', short: 'Exchange', icon: MessageSquare, end: true },
+  { to: '/portfolio', label: 'Portfolio', short: 'Portfolio', icon: PieChart },
+  { to: '/roadmap', label: 'Futures', short: 'Futures', icon: Map },
+  { to: '/changelog', label: 'IPO History', short: 'History', icon: PartyPopper },
+  { to: '/hunter', label: 'Talent', short: 'Talent', icon: Briefcase },
+  { to: '/profile', label: 'Profile', short: 'Profile', icon: User },
+];
+
+const MORE_NAV = [
+  { to: '/luxury', label: 'Luxury', icon: Crown, tone: 'bg-amber-100 text-amber-800' },
+  { to: '/foundry', label: 'Foundry', icon: Brain, tone: 'bg-purple-100 text-purple-800' },
+  { to: '/pricing', label: 'B2B SaaS', icon: Building2, tone: 'bg-blue-100 text-blue-800' },
+  { to: '/agency', label: 'AI Agency', icon: Briefcase, tone: 'bg-indigo-100 text-indigo-800' },
+  { to: '/pitch', label: 'Shark Pitch', icon: Mic, tone: 'bg-pink-100 text-pink-800' },
+  { to: '/ico', label: 'ICO', icon: Rocket, tone: 'bg-emerald-100 text-emerald-800' },
+  { to: '/crash', label: 'Crash', icon: Activity, tone: 'bg-red-100 text-red-800' },
+  { to: '/empire', label: 'Empire', icon: Globe, tone: 'bg-violet-100 text-violet-800' },
+];
+
+// The mobile tab bar keeps four destinations; everything else sits behind "More".
+const MOBILE_TABS = PRIMARY_NAV.filter((item) => ['/', '/portfolio', '/roadmap', '/profile'].includes(item.to));
+const MOBILE_MORE = [...PRIMARY_NAV.filter((item) => !MOBILE_TABS.includes(item)), ...MORE_NAV];
+
+const MARKET_EVENTS = [
+  { type: 'bull', message: '🚀 BULL RUN! Institutional investors are buying in.', color: 'bg-emerald-700' },
+  { type: 'bear', message: '🐻 CORRECTION! Prices dip as servers overheat.', color: 'bg-red-700' },
+  { type: 'news', message: '📢 NEWS: TechCrunch just mentioned CodeStreet!', color: 'bg-blue-700' },
+  { type: 'whale', message: '🐳 WHALE ALERT: Massive pledge detected.', color: 'bg-purple-700' },
+  { type: 'ipo', message: '🔔 IPO ALERT: New feature filing expected soon.', color: 'bg-amber-700' },
+];
+
+const isActivePath = (pathname, to) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`));
+
+// Closes a popup on Escape or on a pointer press outside of it.
+function useDismiss(open, onClose, refs) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onPointer = (e) => {
+      if (refs.every((ref) => !ref.current || !ref.current.contains(e.target))) onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [open, onClose, refs]);
+}
+
+const BrandMark = () => (
+  <NavLink to="/" end className="flex items-center gap-2.5 shrink-0 rounded-lg" aria-label="CodeStreet home">
+    <span className="grid place-items-center w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-sm" aria-hidden="true">
+      <Activity className="w-4 h-4" />
+    </span>
+    <span className="text-lg font-bold tracking-tight text-ink">CodeStreet</span>
+  </NavLink>
+);
+
+const MarketStatus = ({ className = '' }) => (
+  <span className={`inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-strong ring-1 ring-emerald-200 ${className}`}>
+    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+    Market open
+  </span>
+);
+
+const desktopLinkClass = ({ isActive }) =>
+  `inline-flex items-center gap-2 h-10 px-3 rounded-lg text-sm font-medium transition-colors ${
+    isActive ? 'bg-brand-soft text-brand-strong' : 'text-ink-muted hover:text-ink hover:bg-surface-muted'
+  }`;
+
+const DesktopMoreMenu = ({ pathname }) => {
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef(null);
+  const panelRef = useRef(null);
+  const refs = useRef([buttonRef, panelRef]).current;
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(open, close, refs);
+  useEffect(() => { setOpen(false); }, [pathname]);
+
+  const activeInMore = MORE_NAV.some((item) => isActivePath(pathname, item.to));
+
+  return (
+    <div className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls="nav-more-menu"
+        onClick={() => setOpen((v) => !v)}
+        className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-sm font-medium transition-colors ${
+          activeInMore || open ? 'bg-brand-soft text-brand-strong' : 'text-ink-muted hover:text-ink hover:bg-surface-muted'
+        }`}
+      >
+        <LayoutGrid className="w-4 h-4" aria-hidden="true" />
+        More
+        <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div
+          ref={panelRef}
+          id="nav-more-menu"
+          className="absolute right-0 mt-2 w-80 rounded-2xl bg-surface p-2 shadow-raised ring-1 ring-line animate-fade-in-down"
+        >
+          <ul className="grid grid-cols-2 gap-1">
+            {MORE_NAV.map(({ to, label, icon: Icon, tone }) => (
+              <li key={to}>
+                <NavLink
+                  to={to}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 rounded-xl p-2 min-h-11 text-sm font-medium ${
+                      isActive ? 'bg-surface-muted text-ink' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+                    }`
+                  }
+                >
+                  <span className={`grid place-items-center w-8 h-8 rounded-lg ${tone}`} aria-hidden="true">
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  {label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const MobileTabBar = ({ pathname }) => {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef(null);
+  const sheetRef = useRef(null);
+  const refs = useRef([triggerRef, sheetRef]).current;
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(open, close, refs);
+  useEffect(() => { setOpen(false); }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const previous = document.activeElement;
+    const { overflow } = document.body.style;
+    document.body.style.overflow = 'hidden';
+    sheetRef.current?.querySelector('a')?.focus();
+    return () => {
+      document.body.style.overflow = overflow;
+      if (previous && previous.focus) previous.focus();
+    };
+  }, [open]);
+
+  const activeInMore = MOBILE_MORE.some((item) => isActivePath(pathname, item.to));
+
+  return (
+    <>
+      {open && (
+        <div className="fixed inset-0 z-40 bg-gray-950/40 lg:hidden animate-fade-in" aria-hidden="true" />
+      )}
+      {open && (
+        <div
+          ref={sheetRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mobile-more-title"
+          className="fixed inset-x-0 bottom-0 z-50 lg:hidden rounded-t-3xl bg-surface px-4 pt-3 pb-24 shadow-raised animate-fade-in-up"
+        >
+          <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong" aria-hidden="true" />
+          <div className="flex items-center justify-between mb-3">
+            <h2 id="mobile-more-title" className="text-base font-semibold text-ink">All sections</h2>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close menu"
+              className="grid place-items-center w-11 h-11 -mr-2 rounded-full text-ink-subtle hover:bg-surface-muted hover:text-ink"
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+          <ul className="grid grid-cols-2 gap-2">
+            {MOBILE_MORE.map(({ to, label, icon: Icon, tone }) => (
+              <li key={to}>
+                <NavLink
+                  to={to}
+                  end={to === '/'}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 rounded-2xl p-3 min-h-14 text-sm font-medium ring-1 ${
+                      isActive ? 'bg-brand-soft text-brand-strong ring-emerald-200' : 'bg-surface text-ink ring-line'
+                    }`
+                  }
+                >
+                  <span className={`grid place-items-center w-9 h-9 rounded-xl ${tone || 'bg-surface-muted text-ink-muted'}`} aria-hidden="true">
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  {label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <nav aria-label="Main" className="fixed bottom-0 inset-x-0 z-50 lg:hidden bg-surface/95 backdrop-blur border-t border-line pb-safe">
+        <ul className="grid grid-cols-5 h-16">
+          {MOBILE_TABS.map(({ to, short, icon: Icon, end }) => (
+            <li key={to}>
+              <NavLink
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `flex h-full flex-col items-center justify-center gap-1 text-xs font-medium ${
+                    isActive ? 'text-brand-strong' : 'text-ink-subtle hover:text-ink'
+                  }`
+                }
+              >
+                <Icon className="w-6 h-6" aria-hidden="true" />
+                {short}
+              </NavLink>
+            </li>
+          ))}
+          <li>
+            <button
+              ref={triggerRef}
+              type="button"
+              aria-expanded={open}
+              aria-haspopup="dialog"
+              onClick={() => setOpen((v) => !v)}
+              className={`flex w-full h-full flex-col items-center justify-center gap-1 text-xs font-medium ${
+                activeInMore || open ? 'text-brand-strong' : 'text-ink-subtle hover:text-ink'
+              }`}
+            >
+              <LayoutGrid className="w-6 h-6" aria-hidden="true" />
+              More
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </>
+  );
+};
+
+// Random market events. Kept in its own component so the toast never re-renders the page.
+const MarketEventToast = () => {
+  const [event, setEvent] = useState(null);
+
+  useEffect(() => {
+    let hideTimer;
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      if (Math.random() > 0.3) {
+        setEvent(MARKET_EVENTS[Math.floor(Math.random() * MARKET_EVENTS.length)]);
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => setEvent(null), 6000);
+      }
+    }, 45000); // Check every 45s
+    return () => {
+      clearInterval(interval);
+      clearTimeout(hideTimer);
+    };
+  }, []);
+
+  return (
+    <div role="status" aria-live="polite" className="fixed top-28 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
+      {event && (
+        <div className={`${event.color} text-white px-5 py-3 rounded-2xl shadow-raised flex items-center gap-3 max-w-xl animate-fade-in-down font-semibold text-sm sm:text-base`}>
+          <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+          <span>{event.message}</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const InstallBanner = () => {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [showInstallBanner, setShowInstallBanner] = useState(false);
-  const [marketAlert, setMarketAlert] = useState(null);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const handler = (e) => {
       e.preventDefault();
       setDeferredPrompt(e);
-      setShowInstallBanner(true);
+      setVisible(true);
     };
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
@@ -26,441 +301,86 @@ const Layout = () => {
     if (outcome === 'accepted') {
       setDeferredPrompt(null);
     }
-    setShowInstallBanner(false);
+    setVisible(false);
   };
 
-  // Market Volatility Simulator
-  useEffect(() => {
-    const triggerEvent = () => {
-         const events = [
-            { type: 'bull', message: "🚀 BULL RUN! Institutional investors are buying in.", color: "bg-emerald-600" },
-            { type: 'bear', message: "🐻 CORRECTION! Prices dip as servers overheat.", color: "bg-red-600" },
-            { type: 'news', message: "📢 NEWS: TechCrunch just mentioned CodeStreet!", color: "bg-blue-600" },
-            { type: 'whale', message: "🐳 WHALE ALERT: Massive pledge detected.", color: "bg-purple-600" },
-            { type: 'ipo', message: "🔔 IPO ALERT: New feature filing expected soon.", color: "bg-yellow-600" }
-        ];
-
-        // 10% chance of an event happening when scheduled
-        if (Math.random() > 0.3) {
-             const event = events[Math.floor(Math.random() * events.length)];
-             setMarketAlert(event);
-             setTimeout(() => setMarketAlert(null), 6000);
-        }
-    };
-
-    const interval = setInterval(() => {
-        triggerEvent();
-    }, 45000); // Check every 45s
-
-    return () => clearInterval(interval);
-  }, []);
+  if (!visible) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col relative">
-      <LiveTicker />
-      <IPOAlert />
+    <div className="fixed bottom-20 inset-x-4 z-50 lg:bottom-6 lg:left-auto lg:right-6 lg:w-96 animate-fade-in-up">
+      <div className="flex items-center gap-3 rounded-2xl bg-night p-4 text-white shadow-raised ring-1 ring-emerald-500/30">
+        <span className="grid place-items-center w-10 h-10 shrink-0 rounded-full bg-emerald-500/15 text-emerald-300" aria-hidden="true">
+          <Download className="w-5 h-5" />
+        </span>
+        <div className="flex-1 min-w-0">
+          <p className="font-semibold text-sm">Install Android App</p>
+          <p className="text-emerald-200/90 text-xs">Add to home screen for quick access</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleInstallClick}
+          className="h-11 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-night text-sm font-semibold transition-colors"
+        >
+          Install
+        </button>
+        <button
+          type="button"
+          onClick={() => setVisible(false)}
+          aria-label="Dismiss install banner"
+          className="grid place-items-center w-11 h-11 -mr-2 rounded-full text-emerald-200 hover:text-white hover:bg-white/10"
+        >
+          <X className="w-5 h-5" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+};
 
-      {/* Market Event Toast */}
-      {marketAlert && (
-          <div className={`fixed top-14 left-1/2 transform -translate-x-1/2 z-[100] ${marketAlert.color} text-white px-6 py-3 rounded-full shadow-[0_0_20px_rgba(0,0,0,0.3)] flex items-center gap-3 animate-in slide-in-from-top-4 duration-500 font-bold border-2 border-white/20`}>
-              <AlertCircle className="w-5 h-5 animate-pulse" />
-              <span className="drop-shadow-md text-sm sm:text-base whitespace-nowrap">{marketAlert.message}</span>
-          </div>
-      )}
+const Layout = () => {
+  const { pathname } = useLocation();
 
-      {/* Desktop Navigation */}
-      <nav className="bg-white border-b border-gray-200 sticky top-0 z-10 hidden sm:block">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex">
-              <div className="flex-shrink-0 flex items-center">
-                <span className="text-xl font-bold text-emerald-600 tracking-tight">CodeStreet</span>
-                <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-green-100 text-green-800">
-                    <Activity className="w-3 h-3 mr-1" />
-                    MARKET: OPEN
-                </span>
-              </div>
-              <div className="ml-6 flex space-x-8">
-                <NavLink
-                  to="/"
-                  className={({ isActive }) =>
-                    `inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                      isActive
-                        ? 'border-emerald-500 text-gray-900'
-                        : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                    }`
-                  }
-                  end
-                >
-                  <MessageSquare className="w-4 h-4 mr-2" />
-                  Exchange
+  return (
+    <div className="min-h-screen flex flex-col bg-canvas">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:shadow-raised"
+      >
+        Skip to content
+      </a>
+
+      <header className="sticky top-0 z-40">
+        <LiveTicker />
+        <div className="bg-surface/90 backdrop-blur border-b border-line">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 lg:h-16 flex items-center gap-4">
+            <BrandMark />
+            <MarketStatus className="lg:hidden xl:inline-flex ml-auto lg:ml-0" />
+            <nav aria-label="Main" className="hidden lg:flex items-center gap-1 ml-auto">
+              {PRIMARY_NAV.map(({ to, label, icon: Icon, end }) => (
+                <NavLink key={to} to={to} end={end} className={desktopLinkClass}>
+                  <Icon className="w-4 h-4 hidden xl:block" aria-hidden="true" />
+                  {label}
                 </NavLink>
-                <NavLink
-                  to="/portfolio"
-                  className={({ isActive }) =>
-                    `inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                      isActive
-                        ? 'border-emerald-500 text-gray-900'
-                        : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                    }`
-                  }
-                >
-                  <PieChart className="w-4 h-4 mr-2" />
-                  Portfolio
-                </NavLink>
-                <NavLink
-                  to="/hunter"
-                  className={({ isActive }) =>
-                    `inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                      isActive
-                        ? 'border-emerald-500 text-gray-900'
-                        : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                    }`
-                  }
-                >
-                  <Briefcase className="w-4 h-4 mr-2" />
-                  Talent
-                </NavLink>
-                <NavLink
-                  to="/roadmap"
-                  className={({ isActive }) =>
-                    `inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                      isActive
-                        ? 'border-emerald-500 text-gray-900'
-                        : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                    }`
-                  }
-                >
-                  <Map className="w-4 h-4 mr-2" />
-                  Futures
-                </NavLink>
-                <NavLink
-                  to="/changelog"
-                  className={({ isActive }) =>
-                    `inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                      isActive
-                        ? 'border-emerald-500 text-gray-900'
-                        : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                    }`
-                  }
-                >
-                  <PartyPopper className="w-4 h-4 mr-2" />
-                  IPO History
-                </NavLink>
-                <NavLink
-                  to="/profile"
-                  className={({ isActive }) =>
-                    `inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                      isActive
-                        ? 'border-emerald-500 text-gray-900'
-                        : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                    }`
-                  }
-                >
-                  <User className="w-4 h-4 mr-2" />
-                  Profile
-                </NavLink>
-                <NavLink
-                  to="/luxury"
-                  className={({ isActive }) =>
-                    `inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                      isActive
-                        ? 'border-amber-500 text-amber-900'
-                        : 'border-transparent text-amber-600 hover:border-amber-300 hover:text-amber-800'
-                    }`
-                  }
-                >
-                  <Crown className="w-4 h-4 mr-2" />
-                  Luxury
-                </NavLink>
-                <NavLink
-                  to="/foundry"
-                  className={({ isActive }) =>
-                    `inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                      isActive
-                        ? 'border-purple-500 text-purple-900'
-                        : 'border-transparent text-purple-600 hover:border-purple-300 hover:text-purple-800'
-                    }`
-                  }
-                >
-                  <Brain className="w-4 h-4 mr-2" />
-                  Foundry
-                </NavLink>
-                <NavLink
-                  to="/pricing"
-                  className={({ isActive }) =>
-                    `inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                      isActive
-                        ? 'border-blue-500 text-blue-900'
-                        : 'border-transparent text-blue-600 hover:border-blue-300 hover:text-blue-800'
-                    }`
-                  }
-                >
-                  <Building2 className="w-4 h-4 mr-2" />
-                  B2B SaaS
-                </NavLink>
-                <NavLink
-                  to="/agency"
-                  className={({ isActive }) =>
-                    `inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                      isActive
-                        ? 'border-indigo-500 text-indigo-900'
-                        : 'border-transparent text-indigo-600 hover:border-indigo-300 hover:text-indigo-800'
-                    }`
-                  }
-                >
-                  <Briefcase className="w-4 h-4 mr-2" />
-                  AI Agency
-                </NavLink>
-                <NavLink
-                  to="/pitch"
-                  className={({ isActive }) =>
-                    `inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                      isActive
-                        ? 'border-pink-500 text-pink-900'
-                        : 'border-transparent text-pink-600 hover:border-pink-300 hover:text-pink-800'
-                    }`
-                  }
-                >
-                  <Mic className="w-4 h-4 mr-2" />
-                  Shark Pitch
-                </NavLink>
-                <NavLink
-                  to="/ico"
-                  className={({ isActive }) =>
-                    `inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                      isActive ? 'border-emerald-500 text-gray-900' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                    }`
-                  }
-                >
-                  <Rocket className="w-4 h-4 mr-1" />
-                  ICO
-                </NavLink>
-                <NavLink
-                  to="/crash"
-                  className={({ isActive }) =>
-                    `inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                      isActive ? 'border-red-500 text-gray-900' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                    }`
-                  }
-                >
-                  <Activity className="w-4 h-4 mr-1" />
-                  Crash
-                </NavLink>
-                <NavLink
-                  to="/empire"
-                  className={({ isActive }) =>
-                    `inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                      isActive ? 'border-purple-500 text-gray-900' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                    }`
-                  }
-                >
-                  <Globe className="w-4 h-4 mr-1" />
-                  Empire
-                </NavLink>
-              </div>
-            </div>
+              ))}
+              <DesktopMoreMenu pathname={pathname} />
+            </nav>
           </div>
         </div>
-      </nav>
+      </header>
 
-      {/* Mobile Top Bar */}
-      <nav className="bg-white border-b border-gray-200 sticky top-0 z-10 sm:hidden flex items-center justify-between px-4 h-14">
-        <span className="text-lg font-bold text-emerald-600 tracking-tight">CodeStreet</span>
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-800">
-             <Activity className="w-3 h-3 mr-1" />
-             OPEN
-        </span>
-      </nav>
+      <IPOAlert />
+      <MarketEventToast />
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24">
+      <main id="main" className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-28 lg:pb-12">
         <Outlet />
       </main>
 
-      {/* PWA Install Banner */}
-      {showInstallBanner && (
-        <div className="fixed bottom-20 left-4 right-4 z-50 bg-emerald-900 rounded-lg p-4 shadow-2xl flex items-center justify-between border border-emerald-700 sm:bottom-4 sm:left-auto sm:right-4 sm:w-96 animate-fade-in-up">
-          <div className="flex items-center text-white">
-            <div className="bg-emerald-700 p-2 rounded-full mr-3">
-              <Download className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="font-bold text-sm">Install Android App</p>
-              <p className="text-emerald-200 text-xs">Add to home screen for quick access</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleInstallClick}
-              className="bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold py-2 px-3 rounded transition-colors"
-            >
-              Install
-            </button>
-            <button
-              onClick={() => setShowInstallBanner(false)}
-              className="text-emerald-400 hover:text-white"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-      )}
+      <InstallBanner />
+      <MobileTabBar pathname={pathname} />
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 sm:hidden pb-safe">
-        <div className="grid grid-cols-6 h-16 overflow-x-auto">
-          <NavLink
-            to="/"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center space-y-1 ${
-                isActive ? 'text-emerald-600' : 'text-gray-500 hover:text-gray-700'
-              }`
-            }
-            end
-          >
-            <MessageSquare className="w-6 h-6" />
-            <span className="text-xs font-medium">Exchange</span>
-          </NavLink>
-          <NavLink
-            to="/portfolio"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center space-y-1 ${
-                isActive ? 'text-emerald-600' : 'text-gray-500 hover:text-gray-700'
-              }`
-            }
-          >
-            <PieChart className="w-6 h-6" />
-            <span className="text-xs font-medium">Portfolio</span>
-          </NavLink>
-          <NavLink
-            to="/hunter"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center space-y-1 ${
-                isActive ? 'text-emerald-600' : 'text-gray-500 hover:text-gray-700'
-              }`
-            }
-          >
-            <Briefcase className="w-6 h-6" />
-            <span className="text-xs font-medium">Talent</span>
-          </NavLink>
-          <NavLink
-            to="/profile"
-             className={({ isActive }) =>
-              `flex flex-col items-center justify-center space-y-1 ${
-                isActive ? 'text-emerald-600' : 'text-gray-500 hover:text-gray-700'
-              }`
-            }
-          >
-            <User className="w-6 h-6" />
-            <span className="text-xs font-medium">Profile</span>
-          </NavLink>
-          <NavLink
-            to="/roadmap"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center space-y-1 ${
-                isActive ? 'text-emerald-600' : 'text-gray-500 hover:text-gray-700'
-              }`
-            }
-          >
-            <Map className="w-6 h-6" />
-            <span className="text-xs font-medium">Futures</span>
-          </NavLink>
-          <NavLink
-            to="/luxury"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center space-y-1 ${
-                isActive ? 'text-amber-600' : 'text-gray-500 hover:text-amber-700'
-              }`
-            }
-          >
-            <Crown className="w-6 h-6" />
-            <span className="text-xs font-medium">Luxury</span>
-          </NavLink>
-          <NavLink
-            to="/foundry"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center space-y-1 ${
-                isActive ? 'text-purple-600' : 'text-gray-500 hover:text-purple-700'
-              }`
-            }
-          >
-            <Brain className="w-6 h-6" />
-            <span className="text-xs font-medium">Foundry</span>
-          </NavLink>
-          <NavLink
-            to="/pricing"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center space-y-1 ${
-                isActive ? 'text-blue-600' : 'text-gray-500 hover:text-blue-700'
-              }`
-            }
-          >
-            <Building2 className="w-6 h-6" />
-            <span className="text-xs font-medium">SaaS</span>
-          </NavLink>
-          <NavLink
-            to="/agency"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center space-y-1 ${
-                isActive ? 'text-indigo-600' : 'text-gray-500 hover:text-indigo-700'
-              }`
-            }
-          >
-            <Briefcase className="w-6 h-6" />
-            <span className="text-xs font-medium">Agency</span>
-          </NavLink>
-          <NavLink
-            to="/pitch"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center space-y-1 ${
-                isActive ? 'text-pink-600' : 'text-gray-500 hover:text-pink-700'
-              }`
-            }
-          >
-            <Mic className="w-6 h-6" />
-            <span className="text-xs font-medium">Pitch</span>
-          </NavLink>
-          <NavLink
-            to="/ico"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center space-y-1 min-w-[72px] ${
-                isActive ? 'text-emerald-600' : 'text-gray-500 hover:text-gray-700'
-              }`
-            }
-          >
-            <Rocket className="w-6 h-6" />
-            <span className="text-xs font-medium">ICO</span>
-          </NavLink>
-          <NavLink
-            to="/crash"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center space-y-1 min-w-[72px] ${
-                isActive ? 'text-red-600' : 'text-gray-500 hover:text-gray-700'
-              }`
-            }
-          >
-            <Activity className="w-6 h-6" />
-            <span className="text-xs font-medium">Crash</span>
-          </NavLink>
-          <NavLink
-            to="/empire"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center space-y-1 min-w-[72px] ${
-                isActive ? 'text-purple-600' : 'text-gray-500 hover:text-gray-700'
-              }`
-            }
-          >
-            <Globe className="w-6 h-6" />
-            <span className="text-xs font-medium">Empire</span>
-          </NavLink>
-        </div>
-      </nav>
-
-      {/* Desktop Footer */}
-      <footer className="bg-white border-t border-gray-200 mt-auto hidden sm:block">
-        <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-          <p className="text-center text-sm text-gray-400">&copy; {new Date().getFullYear()} CodeStreet. All rights reserved.</p>
+      <footer className="hidden lg:block border-t border-line bg-surface">
+        <div className="max-w-7xl mx-auto py-6 px-8 flex items-center justify-between text-sm text-ink-subtle">
+          <span className="font-semibold text-ink-muted">CodeStreet</span>
+          <p>&copy; {new Date().getFullYear()} CodeStreet. All rights reserved.</p>
         </div>
       </footer>
     </div>
