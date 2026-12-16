@@ -1,53 +1,146 @@
 @import "tailwindcss";
 
+/*
+ * CodeStreet design tokens.
+ * Colors are semantic (canvas, surface, ink, line, brand, up, down) so pages share one palette.
+ * Every text pair below meets WCAG AA on its intended background:
+ *   ink (#111827) on canvas/surface ~ 16:1, ink-muted (#4b5563) on surface ~ 7.5:1,
+ *   ink-subtle (#6b7280) on surface ~ 4.8:1, brand-strong (#047857) on surface ~ 5.5:1,
+ *   up (#047857) / down (#b91c1c) on surface >= 5.4:1.
+ */
 @theme {
-  --animate-fade-in-up: fadeInUp 0.5s ease-out forwards;
-  --animate-fade-in-down: fadeInDown 0.5s ease-out forwards;
+  --color-canvas: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f3f4f6;
+  --color-ink: #111827;
+  --color-ink-muted: #4b5563;
+  --color-ink-subtle: #6b7280;
+  --color-line: #e5e7eb;
+  --color-line-strong: #d1d5db;
+  --color-brand: #059669;
+  --color-brand-strong: #047857;
+  --color-brand-soft: #ecfdf5;
+  --color-up: #047857;
+  --color-down: #b91c1c;
+  --color-night: #0b1220;
+  --color-night-raised: #111a2e;
+  --color-night-line: #1f2a40;
+
+  /* Type scale: the smallest step is 13px so no body copy drops below it. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(17 24 39 / 0.04), 0 1px 3px rgb(17 24 39 / 0.06);
+  --shadow-raised: 0 12px 32px -12px rgb(17 24 39 / 0.28);
+
+  --animate-fade-in: fadeIn 0.3s ease-out both;
+  --animate-fade-in-up: fadeInUp 0.4s ease-out both;
+  --animate-fade-in-down: fadeInDown 0.4s ease-out both;
+  --animate-fade-out-up: fadeOutUp 1.2s ease-out forwards;
+  --animate-bounce-in: bounceIn 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  --animate-swing: swing 1s ease-in-out infinite;
   --animate-pulse-gold: pulseGold 2s infinite;
-  --animate-marquee: marquee 30s linear infinite;
+  --animate-marquee: marquee 60s linear infinite;
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
 
   @keyframes fadeInUp {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 
   @keyframes fadeInDown {
-    from {
-      opacity: 0;
-      transform: translateY(-20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeOutUp {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-40px); }
+  }
+
+  @keyframes bounceIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes swing {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(12deg); }
+    75% { transform: rotate(-12deg); }
   }
 
   @keyframes pulseGold {
-    0%, 100% {
-      box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.4);
-    }
-    50% {
-      box-shadow: 0 0 0 10px rgba(234, 179, 8, 0);
-    }
+    0%, 100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.4); }
+    50% { box-shadow: 0 0 0 10px rgba(234, 179, 8, 0); }
   }
 
   @keyframes marquee {
-    0% {
-      transform: translateX(0);
-    }
-    100% {
-      transform: translateX(-50%);
-    }
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
   }
 }
 
-body {
-    background-color: #f9fafb; /* gray-50 */
-    color: #111827; /* gray-900 */
+/*
+ * `animate-in` is used across pages together with fade-in / slide-in-* hints from tailwindcss-animate,
+ * which is not installed. One shared entrance keeps those elements from popping in with no motion.
+ */
+@utility animate-in {
+  animation: fadeInUp var(--tw-duration, 300ms) ease-out both;
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Prices and counters keep their width when they tick. */
+  .font-mono,
+  td,
+  th {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* One visible focus style for keyboard users everywhere. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role="button"],
+  summary {
+    cursor: pointer;
+  }
+}
+
+/*
+ * Respect the OS "reduce motion" setting: stop marquees, pulses and entrance effects.
+ * `!important` is required here to win over the animation utilities on each element.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

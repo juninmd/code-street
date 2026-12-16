@@ -49,7 +49,7 @@ const MarketInsider = ({ features, onClose }) => {
             </div>
             <div>
               <h2 className="text-lg font-bold text-emerald-400 tracking-tight uppercase">CodeStreet Terminal_</h2>
-              <p className="text-emerald-700 text-xs uppercase tracking-wider">v2.4.0 [CONNECTED]</p>
+              <p className="text-emerald-700 text-xs">v2.4.0 [CONNECTED]</p>
             </div>
           </div>
           <button
@@ -106,7 +106,7 @@ const MarketInsider = ({ features, onClose }) => {
 
           {/* Undervalued Gems */}
           <div>
-            <h3 className="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-4 flex items-center gap-2 border-b border-emerald-900 pb-1">
+            <h3 className="text-xs font-bold text-emerald-700 mb-4 flex items-center gap-2 border-b border-emerald-900 pb-1">
               <AlertTriangle className="w-3 h-3 text-emerald-600" />
               Undervalued Opportunities
             </h3>
@@ -135,7 +135,7 @@ const MarketInsider = ({ features, onClose }) => {
 
           {/* Top Movers */}
           <div>
-            <h3 className="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-4 flex items-center gap-2 border-b border-emerald-900 pb-1">
+            <h3 className="text-xs font-bold text-emerald-700 mb-4 flex items-center gap-2 border-b border-emerald-900 pb-1">
               <TrendingUp className="w-3 h-3 text-emerald-600" />
               Market Movers
             </h3>

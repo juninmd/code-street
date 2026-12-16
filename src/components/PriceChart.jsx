@@ -126,7 +126,7 @@ const PriceChart = ({ history = [], candlesticks = [] }) => {
 
       <div className="flex justify-between items-end mb-6 relative z-10">
           <div>
-              <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Asset Chart</h4>
+              <h4 className="text-xs font-bold text-gray-400">Asset Chart</h4>
               <div className="text-2xl font-mono font-bold text-white flex items-center gap-2">
                   ${lastPoint.close.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   <span className={`text-sm ml-2 ${isTotalGrowing ? 'text-emerald-400' : 'text-red-400'}`}>

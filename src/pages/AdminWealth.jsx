@@ -261,7 +261,7 @@ const AdminWealth = () => {
   const totalWithdrawn = stats?.total_withdrawn || 0;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-gray-50 min-h-screen">
+    <div className="max-w-7xl mx-auto">
       <div className="flex justify-between items-end mb-8">
           <div>
             <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight flex items-center gap-2">
@@ -271,7 +271,7 @@ const AdminWealth = () => {
             <p className="mt-2 text-gray-500 font-medium">Real-time revenue monitoring and clearing house.</p>
           </div>
           <div className="text-right">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">System Status</span>
+              <span className="text-xs font-bold text-gray-400 block">System Status</span>
               <span className="flex items-center gap-2 text-emerald-600 font-bold text-sm">
                   <span className="relative flex h-3 w-3">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -289,7 +289,7 @@ const AdminWealth = () => {
                   <Server className="w-24 h-24" />
               </div>
               <div className="relative z-10">
-                  <p className="text-blue-200 text-xs font-bold uppercase tracking-wider mb-1">SaaS MRR (Simulated)</p>
+                  <p className="text-blue-200 text-xs font-bold mb-1">SaaS MRR (Simulated)</p>
                   <h2 className="text-4xl font-mono font-bold text-white">
                       ${(stats?.mrr || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </h2>
@@ -320,7 +320,7 @@ const AdminWealth = () => {
           </div>
 
           <div className="relative z-10">
-              <p className="text-gray-400 text-xs font-bold uppercase tracking-wider mb-1">Liquid Assets (Available)</p>
+              <p className="text-gray-400 text-xs font-bold mb-1">Liquid Assets (Available)</p>
               <h2 className="text-4xl font-mono font-bold text-emerald-400 relative inline-block transition-all duration-300 transform scale-100">
                 ${revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 {showProfit && (
@@ -364,7 +364,7 @@ const AdminWealth = () => {
             </div>
           </div>
           <div className="mb-2">
-            <p className="text-gray-500 text-xs font-bold uppercase tracking-wider">Lifetime Revenue</p>
+            <p className="text-gray-500 text-xs font-bold">Lifetime Revenue</p>
             <h2 className="text-3xl font-bold text-gray-900">
               ${totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </h2>
@@ -385,13 +385,13 @@ const AdminWealth = () => {
               </div>
               <div className="space-y-4">
                   <div>
-                      <p className="text-indigo-200 text-xs font-bold uppercase tracking-wider mb-1">PRO Subscriptions</p>
+                      <p className="text-indigo-200 text-xs font-bold mb-1">PRO Subscriptions</p>
                       <h2 className="text-2xl font-mono font-bold text-white">
                         ${(stats?.pro_revenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </h2>
                   </div>
                   <div className="pt-4 border-t border-indigo-500/30">
-                      <p className="text-indigo-200 text-xs font-bold uppercase tracking-wider mb-1">Dark Pool Fees (15%)</p>
+                      <p className="text-indigo-200 text-xs font-bold mb-1">Dark Pool Fees (15%)</p>
                       <h2 className="text-2xl font-mono font-bold text-white">
                         ${(stats?.dark_pool_fees || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </h2>
@@ -408,7 +408,7 @@ const AdminWealth = () => {
             </div>
           </div>
           <div className="mb-2">
-            <p className="text-gray-500 text-xs font-bold uppercase tracking-wider">Total Withdrawn</p>
+            <p className="text-gray-500 text-xs font-bold">Total Withdrawn</p>
             <h2 className="text-3xl font-bold text-gray-900">
               ${totalWithdrawn.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </h2>
@@ -483,7 +483,7 @@ const AdminWealth = () => {
           </div>
 
           {/* Insider Trading / Undervalued Assets */}
-          <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+          <div className="bg-surface rounded-card p-6 shadow-card ring-1 ring-line">
               <h3 className="text-xl font-bold flex items-center gap-2 text-gray-900 mb-6">
                   <Crosshair className="w-5 h-5 text-red-600" />
                   Insider Analytics
@@ -506,7 +506,7 @@ const AdminWealth = () => {
                               </div>
                           </div>
                           <div className="text-right">
-                              <span className="block text-xs font-bold text-emerald-600 uppercase tracking-wider">Strong Buy</span>
+                              <span className="block text-xs font-bold text-emerald-600">Strong Buy</span>
                               <span className="text-xs text-gray-400">Ratio: {item.ratio.toFixed(1)}</span>
                           </div>
                       </div>
@@ -518,7 +518,7 @@ const AdminWealth = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
         {/* Recent Transactions Table */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div className="bg-surface rounded-card shadow-card ring-1 ring-line overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
                 <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                     <TrendingUp className="w-5 h-5 text-gray-500" />
@@ -530,9 +530,9 @@ const AdminWealth = () => {
                 <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50 sticky top-0">
                         <tr>
-                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Amount</th>
-                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Asset</th>
-                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Time</th>
+                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Amount</th>
+                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Asset</th>
+                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500">Time</th>
                         </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
@@ -562,7 +562,7 @@ const AdminWealth = () => {
         </div>
 
         {/* Payout History Table */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div className="bg-surface rounded-card shadow-card ring-1 ring-line overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
                 <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                     <History className="w-5 h-5 text-gray-500" />
@@ -574,9 +574,9 @@ const AdminWealth = () => {
                 <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50 sticky top-0">
                         <tr>
-                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Date</th>
-                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Amount</th>
-                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Status</th>
+                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Date</th>
+                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500">Amount</th>
+                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500">Status</th>
                         </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
@@ -610,7 +610,7 @@ const AdminWealth = () => {
 
       <div className="grid grid-cols-1 mb-8">
         {/* SaaS Workspace Management */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
+        <div className="bg-surface rounded-card shadow-card ring-1 ring-line overflow-hidden flex flex-col">
             <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
                 <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                     <Server className="w-5 h-5 text-indigo-500" />
@@ -648,9 +648,9 @@ const AdminWealth = () => {
                 <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50 sticky top-0">
                         <tr>
-                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Workspace</th>
-                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Plan</th>
-                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Action</th>
+                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Workspace</th>
+                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Plan</th>
+                            <th className="px-6 py-3 text-right text-xs font-bold text-gray-500">Action</th>
                         </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">

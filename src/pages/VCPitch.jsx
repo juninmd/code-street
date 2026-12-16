@@ -166,7 +166,7 @@ const VCPitch = () => {
                             </div>
 
                             <div className="space-y-4">
-                                <h4 className="font-bold text-gray-900 text-sm uppercase tracking-wider">Shark Feedback</h4>
+                                <h4 className="font-bold text-gray-900 text-sm">Shark Feedback</h4>
                                 {result.sharks_feedback.map((quote, idx) => (
                                     <div key={idx} className="bg-slate-50 border border-slate-100 p-4 rounded-xl relative">
                                         <div className="absolute top-4 left-4 text-4xl text-slate-200 font-serif leading-none">"</div>

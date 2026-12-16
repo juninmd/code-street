@@ -86,7 +86,7 @@ const IPOLaunch = ({ feature, onClose }) => {
                 ${((feature.pledged_amount || 0) * 100).toLocaleString()}
               </span>
             </div>
-            <div className="flex items-center justify-center gap-2 text-yellow-500 text-xs font-bold uppercase tracking-wider">
+            <div className="flex items-center justify-center gap-2 text-yellow-500 text-xs font-bold">
                <CheckCircle className="w-4 h-4" />
                SEC Form 424B4 Filed
             </div>

@@ -86,8 +86,8 @@ const LuxuryStore = () => {
     };
 
     return (
-        <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-16 animate-fade-in-up">
+        <div className="max-w-7xl mx-auto rounded-3xl bg-night ring-1 ring-night-line px-4 py-10 sm:px-8 sm:py-14 shadow-raised">
+            <div className="text-center mb-12 animate-fade-in-up">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-900/30 border border-amber-500/50 text-amber-400 text-sm font-semibold mb-6">
                     <Gem className="w-4 h-4" />
                     Exclusive VIP Access
@@ -95,10 +95,10 @@ const LuxuryStore = () => {
                 <h1 className="text-4xl font-extrabold text-white sm:text-5xl sm:tracking-tight lg:text-6xl mb-4">
                     The Luxury Store
                 </h1>
-                <p className="max-w-xl mt-5 mx-auto text-xl text-gray-400">
+                <p className="max-w-xl mt-5 mx-auto text-lg sm:text-xl text-gray-300">
                     You've manipulated the market. You've shorted the startups. Now, it's time to enjoy the spoils of war.
                 </p>
-                <div className="mt-8 inline-block bg-gray-800 rounded-2xl border border-gray-700 p-4 shadow-xl">
+                <div className="mt-8 inline-block bg-night-raised rounded-2xl ring-1 ring-night-line px-6 py-4">
                     <p className="text-sm text-gray-400 mb-1">Available Capital</p>
                     <p className="text-3xl font-black text-emerald-400 font-mono">${cash.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</p>
                 </div>
@@ -121,7 +121,7 @@ const LuxuryStore = () => {
                             {isOwned && (
                                 <div className="absolute top-4 right-4 bg-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full text-xs font-bold border border-emerald-500/50 flex items-center gap-1 backdrop-blur-sm">
                                     <CheckCircle className="w-3 h-3" />
-                                    OWNED
+                                    Owned
                                 </div>
                             )}
 
@@ -139,7 +139,7 @@ const LuxuryStore = () => {
                                     <button
                                         onClick={() => handlePurchase(item)}
                                         disabled={isOwned || !canAfford}
-                                        className={`w-full py-4 rounded-xl font-bold text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+                                        className={`w-full py-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${
                                             isOwned
                                                 ? 'bg-gray-700 text-gray-500 cursor-not-allowed'
                                                 : canAfford
@@ -165,8 +165,8 @@ const LuxuryStore = () => {
             </div>
 
             {ownedItems.length > 0 && (
-                <div className="mt-24 text-center">
-                     <p className="text-gray-500 text-sm">Your assets are secured on the blockchain.</p>
+                <div className="mt-12 text-center">
+                     <p className="text-gray-400 text-sm">Your assets are secured on the blockchain.</p>
                 </div>
             )}
         </div>

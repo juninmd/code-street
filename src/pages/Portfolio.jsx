@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { TrendingUp, DollarSign, PieChart, Activity, AlertTriangle, ArrowRight, Wallet } from 'lucide-react';
+import { TrendingUp, DollarSign, PieChart, AlertTriangle, ArrowRight, Wallet } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { getPortfolio } from '../utils/portfolio';
+import PageFallback from '../components/PageFallback';
 import { triggerHaptic } from '../utils/haptics';
 import Sparkline from '../components/Sparkline';
 
@@ -169,9 +170,7 @@ const Portfolio = () => {
 
   if (loading) {
       return (
-          <div className="flex items-center justify-center min-h-[50vh]">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-emerald-500"></div>
-          </div>
+          <PageFallback />
       );
   }
 
@@ -179,7 +178,7 @@ const Portfolio = () => {
     <div className="max-w-6xl mx-auto space-y-8 animate-fade-in-up">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink flex items-center gap-2">
                 <PieChart className="w-8 h-8 text-emerald-600" />
                 Wealth Portfolio
             </h1>
@@ -189,29 +188,25 @@ const Portfolio = () => {
              <button
                 onClick={handleClaimDividend}
                 disabled={!canClaim}
-                className={`px-4 py-2 rounded-lg font-bold text-sm shadow-lg flex items-center gap-2 transition-all ${
+                className={`h-11 px-4 rounded-xl font-semibold text-sm flex items-center gap-2 transition-all ${
                     canClaim
-                    ? 'bg-gradient-to-r from-yellow-400 to-yellow-500 text-yellow-900 hover:scale-105 animate-pulse'
-                    : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                    ? 'bg-gradient-to-r from-amber-300 to-amber-400 text-amber-950 hover:brightness-105'
+                    : 'bg-surface-muted text-ink-subtle ring-1 ring-line cursor-not-allowed'
                 }`}
              >
                  <Wallet className="w-4 h-4" />
                  {canClaim ? 'Claim Daily Dividend' : `Next Payout: ${hours}h ${minutes}m`}
              </button>
-            <div className="bg-emerald-50 text-emerald-800 px-4 py-2 rounded-full text-xs font-bold border border-emerald-100 flex items-center">
-                <Activity className="w-4 h-4 mr-2" />
-                MARKET OPEN
-            </div>
         </div>
       </div>
 
       {/* Main Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-gray-900 rounded-xl p-6 text-white shadow-xl relative overflow-hidden group">
+          <div className="bg-night rounded-card p-6 text-white shadow-raised ring-1 ring-night-line relative overflow-hidden group">
               <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/20 rounded-full blur-2xl -mr-10 -mt-10 group-hover:bg-emerald-500/30 transition-all"></div>
               <div className="flex justify-between items-start relative z-10">
                   <div>
-                    <p className="text-gray-400 text-sm font-medium uppercase tracking-wider mb-2">Total Equity</p>
+                    <p className="text-gray-400 text-sm font-medium mb-2">Total Equity</p>
                     <h2 className="text-4xl font-bold flex items-baseline gap-1">
                         <span className="text-emerald-400">$</span>
                         {stats.totalEquity.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -227,11 +222,11 @@ const Portfolio = () => {
               </div>
           </div>
 
-          <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm relative overflow-hidden">
+          <div className="bg-surface rounded-card p-6 shadow-card ring-1 ring-line relative overflow-hidden">
                <div className="absolute top-0 right-0 p-4 opacity-5">
                    <DollarSign className="w-24 h-24 text-emerald-600" />
                </div>
-              <p className="text-gray-500 text-sm font-medium uppercase tracking-wider mb-2">Liquid Cash</p>
+              <p className="text-gray-500 text-sm font-medium mb-2">Liquid Cash</p>
               <h2 className="text-4xl font-bold text-gray-900 flex items-baseline gap-1">
                   ${stats.cashBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </h2>
@@ -243,12 +238,12 @@ const Portfolio = () => {
               </div>
           </div>
 
-          <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
-               <p className="text-gray-500 text-sm font-medium uppercase tracking-wider mb-2">Positions Held</p>
+          <div className="bg-surface rounded-card p-6 shadow-card ring-1 ring-line">
+               <p className="text-gray-500 text-sm font-medium mb-2">Positions Held</p>
                <div className="flex justify-between items-end">
                    <h2 className="text-4xl font-bold text-gray-900">{stats.assetCount}</h2>
                    <div className="text-right">
-                       <p className="text-xs text-gray-400 uppercase">Cost Basis</p>
+                       <p className="text-xs text-ink-subtle">Cost Basis</p>
                        <p className="font-bold text-lg text-gray-700">${stats.totalCostBasis.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
                    </div>
                </div>
@@ -256,7 +251,7 @@ const Portfolio = () => {
       </div>
 
       {/* Asset List */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      <div className="bg-surface rounded-card shadow-card ring-1 ring-line overflow-hidden">
           <div className="p-6 border-b border-gray-100 flex justify-between items-center">
               <h3 className="text-lg font-bold text-gray-900">Your Holdings</h3>
           </div>
@@ -264,11 +259,11 @@ const Portfolio = () => {
           {portfolioData.length === 0 ? (
               <div className="p-12 text-center">
                   <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-4">
-                      <DollarSign className="w-8 h-8 text-gray-400" />
+                      <DollarSign className="w-8 h-8 text-ink-subtle" />
                   </div>
                   <h3 className="text-lg font-medium text-gray-900 mb-2">No Assets Found</h3>
                   <p className="text-gray-500 mb-6 max-w-sm mx-auto">You haven't invested in any features yet. Go to the Board to start building your portfolio.</p>
-                  <Link to="/" className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-emerald-600 hover:bg-emerald-700">
+                  <Link to="/" className="inline-flex items-center h-11 px-5 text-sm font-semibold rounded-xl text-white bg-brand hover:bg-brand-strong">
                       Explore Market
                   </Link>
               </div>
@@ -277,12 +272,12 @@ const Portfolio = () => {
               <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                       <tr>
-                          <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Asset / Feature</th>
-                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Shares</th>
-                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Avg Cost</th>
-                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Current Price</th>
-                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Market Value</th>
-                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Gain/Loss</th>
+                          <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500">Asset / Feature</th>
+                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500">Shares</th>
+                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500">Avg Cost</th>
+                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500">Current Price</th>
+                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500">Market Value</th>
+                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500">Gain/Loss</th>
                           <th scope="col" className="relative px-6 py-3">
                               <span className="sr-only">View</span>
                           </th>
@@ -297,7 +292,7 @@ const Portfolio = () => {
                                           <div className="text-sm font-bold text-gray-900">{feature.title}</div>
                                           <div className="text-xs text-gray-500">{feature.ticker || '---'}</div>
                                       </div>
-                                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase ${feature.positionType === 'short' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
+                                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold uppercase ${feature.positionType === 'short' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
                                           {feature.positionType}
                                       </span>
                                   </div>
@@ -331,7 +326,7 @@ const Portfolio = () => {
       </div>
 
       {/* Options Portfolio List */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mt-8">
+      <div className="bg-surface rounded-card shadow-card ring-1 ring-line overflow-hidden mt-8">
           <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
               <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                   <DollarSign className="w-5 h-5 text-emerald-600" />
@@ -348,13 +343,13 @@ const Portfolio = () => {
               <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                       <tr>
-                          <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Feature</th>
-                          <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Strike Price</th>
-                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Current Price</th>
-                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Premium Paid</th>
-                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                          <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500">Feature</th>
+                          <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500">Type</th>
+                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500">Strike Price</th>
+                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500">Current Price</th>
+                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500">Premium Paid</th>
+                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500">Status</th>
+                          <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500">Action</th>
                       </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
@@ -402,7 +397,7 @@ const Portfolio = () => {
                                           className={`px-3 py-1 rounded text-xs font-bold shadow-sm transition-colors ${
                                               isInMoney
                                                   ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                                                  : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                                                  : 'bg-surface-muted text-ink-subtle ring-1 ring-line cursor-not-allowed'
                                           }`}
                                           title={isInMoney ? "Exercise Contract" : "Out of the Money"}
                                       >

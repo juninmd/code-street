@@ -110,3 +110,19 @@ describe('Board Component', () => {
     });
   });
 });
+
+describe('Board rows', () => {
+  test('each asset title is a real link to its detail page', async () => {
+    fetch.mockImplementation((url) => Promise.resolve({
+      ok: true,
+      json: async () => (String(url).startsWith('/api/features')
+        ? { data: [{ id: 7, title: 'Dark Mode', category: 'frontend', votes: 3, pledged_amount: 10, current_price: 1.3, day_change: 1 }] }
+        : {}),
+    }));
+    await act(async () => {
+      renderWithRouter(<Board />);
+    });
+    const link = await screen.findByRole('link', { name: /Dark Mode/ });
+    expect(link).toHaveAttribute('href', '/feature/7');
+  });
+});

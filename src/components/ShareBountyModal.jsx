@@ -26,7 +26,7 @@ const ShareBountyModal = ({ feature, onClose }) => {
 
         {/* Header */}
         <div className="p-4 flex justify-between items-center border-b border-gray-800 relative z-10">
-          <h3 className="text-emerald-400 font-mono text-sm tracking-widest uppercase">Asset Certificate</h3>
+          <h3 className="text-emerald-400 font-mono text-sm">Asset Certificate</h3>
           <button onClick={onClose} className="text-gray-500 hover:text-white transition-colors">
             <X className="w-5 h-5" />
           </button>

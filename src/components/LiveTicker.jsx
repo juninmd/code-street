@@ -1,124 +1,122 @@
-import React, { useState, useEffect } from 'react';
-import { DollarSign, TrendingUp, TrendingDown, Activity, Radio } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { TrendingUp, TrendingDown, Radio } from 'lucide-react';
+import usePolling from '../hooks/usePolling';
 
-const LiveTicker = () => {
-    const [features, setFeatures] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [news, setNews] = useState([]);
+// Headlines that used to live in a second, separate ticker (NewsTicker). One ticker now shows both.
+const STATIC_NEWS = [
+    "BREAKING: 'Dark Mode' IPO Oversubscribed by 500%",
+    'RUMOR: Admin planning 20% dividend payout next week',
+    "WHALE ALERT: Unknown entity just pledged $500 to 'AI Chatbot'",
+    "EARNINGS: 'Dev Tools' reports record engagement metrics",
+];
 
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const res = await fetch('/api/features');
-                const json = await res.json();
-                const data = json.data || [];
-                setFeatures(data);
+const buildHeadlines = (data) => {
+    if (data.length === 0) return ['MARKET OPEN: Awaiting initial public offerings...', ...STATIC_NEWS];
+    const headlines = [];
+    let top = data[0];
+    for (const f of data) {
+        if (f.votes * 10 + f.pledged_amount > top.votes * 10 + top.pledged_amount) top = f;
+    }
+    headlines.push(`BREAKING: ${top.title} hits record high volume!`);
+    const mover = data.find((f) => f.day_change > 5);
+    if (mover) headlines.push(`MARKET MOVER: ${mover.title} up ${mover.day_change.toFixed(1)}% in early trading.`);
+    headlines.push('FED UPDATE: Interest rates on technical debt remain unchanged at 0%.');
+    return [...headlines, ...STATIC_NEWS];
+};
 
-                // Generate news based on data
-                const newHeadlines = [];
-                if (data.length > 0) {
-                    const sorted = [...data].sort((a, b) => (b.votes * 10 + b.pledged_amount) - (a.votes * 10 + a.pledged_amount));
-                    const top = sorted[0];
-                    if (top) newHeadlines.push(`BREAKING: ${top.title} hits record high volume!`);
-
-                    const mover = data.find(f => f.day_change > 5);
-                    if (mover) newHeadlines.push(`MARKET MOVER: ${mover.title} up ${mover.day_change.toFixed(1)}% in early trading.`);
-
-                    newHeadlines.push("FED UPDATE: Interest rates on technical debt remain unchanged at 0%.");
-                } else {
-                    newHeadlines.push("MARKET OPEN: Awaiting initial public offerings...");
-                }
-                setNews(newHeadlines);
-
-            } catch (err) {
-                console.error("Failed to fetch market data", err);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchData();
-        const interval = setInterval(fetchData, 10000); // Refresh every 10s
-        return () => clearInterval(interval);
-    }, []);
-
-    if (loading) return <div className="h-9 bg-gray-900 border-b border-gray-800"></div>;
-
-    // Filter for active/interesting items
-    const stockItems = features.map(f => {
-        const price = f.current_price || 1.00;
-        const change = f.day_change || 0;
-        const symbol = f.ticker || f.title.substring(0, 3).toUpperCase();
-        return {
-            type: 'stock',
-            id: f.id,
-            symbol,
-            price,
-            change
-        };
-    });
-
-    // Add some "Index" items
-    const marketIndex = {
+const buildItems = (features) => {
+    const stocks = features.map((f) => ({
+        type: 'stock',
+        id: f.id,
+        symbol: f.ticker || f.title.substring(0, 3).toUpperCase(),
+        price: f.current_price || 1,
+        change: f.day_change || 0,
+    }));
+    const n = stocks.length;
+    const list = [{
         type: 'stock',
         id: 'index',
         symbol: 'MKT_IDX',
-        price: stockItems.length ? stockItems.reduce((acc, i) => acc + i.price, 0) / stockItems.length * 100 : 100,
-        change: stockItems.length ? stockItems.reduce((acc, i) => acc + i.change, 0) / stockItems.length : 0
-    };
-
-    // Interleave news
-    const combinedList = [marketIndex];
+        price: n ? (stocks.reduce((acc, i) => acc + i.price, 0) / n) * 100 : 100,
+        change: n ? stocks.reduce((acc, i) => acc + i.change, 0) / n : 0,
+    }];
+    const news = buildHeadlines(features);
     let newsIdx = 0;
-    stockItems.forEach((item, i) => {
-        combinedList.push(item);
-        if (i % 3 === 0 && news[newsIdx]) {
-            combinedList.push({ type: 'news', text: news[newsIdx], id: `news-${newsIdx}` });
+    stocks.forEach((item, i) => {
+        list.push(item);
+        if (i % 3 === 0) {
+            list.push({ type: 'news', text: news[newsIdx], id: `news-${newsIdx}` });
             newsIdx = (newsIdx + 1) % news.length;
         }
     });
+    if (n === 0) news.forEach((text, i) => list.push({ type: 'news', text, id: `news-${i}` }));
+    return list;
+};
 
-    // Duplicate exactly once for seamless loop
-    const allItems = [...combinedList, ...combinedList];
+const TickerItem = ({ item }) => {
+    if (item.type === 'news') {
+        return (
+            <span className="flex items-center gap-2 shrink-0 text-amber-300 font-medium">
+                <Radio className="w-3.5 h-3.5" aria-hidden="true" />
+                {item.text}
+            </span>
+        );
+    }
+    const up = item.change >= 0;
+    return (
+        <span className="flex items-center gap-2 shrink-0">
+            <span className="font-semibold text-gray-100">{item.symbol}</span>
+            <span className="text-gray-300">${item.price.toFixed(2)}</span>
+            <span className={`flex items-center gap-0.5 ${up ? 'text-emerald-400' : 'text-rose-400'}`}>
+                {up ? <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" /> : <TrendingDown className="w-3.5 h-3.5" aria-hidden="true" />}
+                {up ? '+' : '−'}{Math.abs(item.change).toFixed(1)}%
+            </span>
+        </span>
+    );
+};
+
+const LiveTicker = () => {
+    const [features, setFeatures] = useState(null);
+
+    usePolling(async () => {
+        try {
+            const res = await fetch('/api/features');
+            const json = await res.json();
+            setFeatures(json.data || []);
+        } catch (err) {
+            console.error('Failed to fetch market data', err);
+            setFeatures((prev) => prev || []);
+        }
+    }, 10000);
+
+    const items = useMemo(() => (features ? buildItems(features) : []), [features]);
 
     return (
-        <div className="bg-gray-900 text-white text-xs font-mono py-2 overflow-hidden sticky top-0 z-50 border-b border-emerald-900/50 flex items-center relative h-9 w-full">
-            {/* Static Label */}
-            <div className="absolute left-0 top-0 bottom-0 bg-gray-900 z-20 px-3 flex items-center border-r border-gray-800 shadow-[5px_0_15px_rgba(0,0,0,0.5)]">
-                <div className="flex items-center gap-2 text-emerald-500 font-bold tracking-wider">
-                    <Activity className="w-3 h-3 animate-pulse" />
-                    LIVE
-                </div>
+        <div
+            role="region"
+            aria-label="Market ticker"
+            className="relative flex items-center h-9 w-full overflow-hidden bg-night text-xs font-mono text-gray-300 border-b border-night-line motion-reduce:overflow-x-auto"
+        >
+            <div className="absolute inset-y-0 left-0 z-10 flex items-center gap-2 pl-3 pr-4 bg-night text-emerald-400 font-semibold font-sans shadow-[8px_0_12px_-4px_var(--color-night)]">
+                <span className="relative flex w-2 h-2" aria-hidden="true">
+                    <span className="absolute inline-flex w-full h-full rounded-full bg-emerald-400 opacity-60 animate-ping motion-reduce:hidden" />
+                    <span className="relative inline-flex w-2 h-2 rounded-full bg-emerald-400" />
+                </span>
+                Live
             </div>
 
-            {/* Marquee Content */}
-            <div className="flex items-center gap-8 animate-marquee whitespace-nowrap pl-4 hover:[animation-play-state:paused] w-max">
-                {allItems.map((item, idx) => {
-                    if (item.type === 'news') {
-                        return (
-                            <div key={`news-${idx}`} className="flex items-center gap-2 flex-shrink-0 text-yellow-400 font-bold tracking-wide">
-                                <Radio className="w-3 h-3 animate-pulse" />
-                                {item.text}
-                            </div>
-                        );
-                    }
-                    return (
-                        <div key={`stock-${item.id}-${idx}`} className="flex items-center gap-2 flex-shrink-0">
-                            <span className="font-bold text-gray-300">{item.symbol}</span>
-                            <span className={item.change >= 0 ? 'text-green-400' : 'text-red-400'}>
-                                ${item.price.toFixed(2)}
-                            </span>
-                            <span className={`flex items-center ${item.change >= 0 ? 'text-green-500' : 'text-red-500'} text-[10px]`}>
-                                {item.change >= 0 ? <TrendingUp className="w-3 h-3 mr-0.5" /> : <TrendingDown className="w-3 h-3 mr-0.5" />}
-                                {Math.abs(item.change).toFixed(1)}%
-                            </span>
+            {features && (
+                <div className="flex w-max pl-20 animate-marquee hover:[animation-play-state:paused] motion-reduce:animate-none">
+                    {/* The list is rendered twice so the -50% marquee loops seamlessly. */}
+                    {[0, 1].map((copy) => (
+                        <div key={copy} className="flex items-center gap-8 pr-8 whitespace-nowrap" aria-hidden={copy === 1 ? 'true' : undefined}>
+                            {items.map((item, idx) => <TickerItem key={idx} item={item} />)}
                         </div>
-                    );
-                })}
-            </div>
+                    ))}
+                </div>
+            )}
 
-            {/* Fade Right */}
-            <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-gray-900 to-transparent pointer-events-none z-20"></div>
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-night to-transparent" aria-hidden="true" />
         </div>
     );
 };

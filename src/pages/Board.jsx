@@ -1,28 +1,76 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ChevronUp, MessageSquare, Plus, DollarSign, Sparkles, Zap, Share2, BarChart2, Clock, AlertTriangle, Crosshair, Building, TrendingUp, Cpu } from 'lucide-react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useHref, useNavigate } from 'react-router-dom';
+import { Plus, Sparkles, Zap, Share2, BarChart2, Crosshair, Building, TrendingUp, Cpu, RefreshCw, Inbox, Briefcase } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import MarketInsider from '../components/MarketInsider';
-import ShareBountyModal from '../components/ShareBountyModal';
 import MarketHeatmap from '../components/MarketHeatmap';
-import SniperMode from '../components/SniperMode';
-import QuantumTradeModal from '../components/QuantumTradeModal';
 import Sparkline from '../components/Sparkline';
-import IPOLaunch from '../components/IPOLaunch';
 import ETFDashboard from '../components/ETFDashboard';
 import { addToPortfolio } from '../utils/portfolio';
 import { triggerHaptic } from '../utils/haptics';
 
+// Dialogs only download when they are opened.
+const MarketInsider = lazy(() => import('../components/MarketInsider'));
+const ShareBountyModal = lazy(() => import('../components/ShareBountyModal'));
+const SniperMode = lazy(() => import('../components/SniperMode'));
+const QuantumTradeModal = lazy(() => import('../components/QuantumTradeModal'));
+const IPOLaunch = lazy(() => import('../components/IPOLaunch'));
+
 const CATEGORIES = ['All', 'Frontend', 'Backend', 'Mobile', 'AI', 'Design'];
+
+const TICKER_TONES = {
+  ai: 'bg-indigo-600',
+  mobile: 'bg-purple-600',
+  frontend: 'bg-emerald-600',
+  backend: 'bg-blue-600',
+  design: 'bg-pink-600',
+};
+
+const inputClass = 'mt-1 block w-full h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink shadow-sm placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-emerald-500/30 focus:outline-none';
+const labelClass = 'block text-sm font-medium text-ink-muted';
+const toolButtonClass = 'inline-flex shrink-0 items-center gap-2 h-11 px-3.5 rounded-xl text-sm font-medium bg-surface text-ink-muted ring-1 ring-line hover:text-ink hover:ring-line-strong hover:bg-surface-muted transition-colors';
+
+const money = (value, digits = 0) =>
+  `$${(value || 0).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+
+const StatTile = ({ label, value, accent = false }) => (
+  <div>
+    <p className={`text-sm font-medium ${accent ? 'text-amber-200' : 'text-emerald-100/90'}`}>{label}</p>
+    <p className={`mt-1 text-3xl sm:text-4xl font-bold tracking-tight tabular-nums ${accent ? 'text-amber-300' : 'text-white'}`}>{value}</p>
+  </div>
+);
+
+const SkeletonRows = () => (
+  <div className="divide-y divide-line" aria-hidden="true">
+    {Array.from({ length: 6 }, (_, i) => (
+      <div key={i} className="flex items-center gap-4 px-4 sm:px-6 py-4 animate-pulse motion-reduce:animate-none">
+        <div className="h-7 w-14 rounded-md bg-line" />
+        <div className="flex-1 space-y-2">
+          <div className="h-4 w-2/5 rounded bg-line" />
+          <div className="h-3 w-3/5 rounded bg-line/70" />
+        </div>
+        <div className="h-4 w-16 rounded bg-line" />
+      </div>
+    ))}
+  </div>
+);
 
 const Board = () => {
   const navigate = useNavigate();
+  // One href lookup for the whole table: a router <Link> per row cost ~15 ms per board render.
+  const featureHrefBase = useHref('/feature');
+  const openFeature = (e, id) => {
+    e.stopPropagation();
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // let the browser open a new tab
+    e.preventDefault();
+    navigate(`/feature/${id}`);
+  };
   const [showInsider, setShowInsider] = useState(false);
   const [isSniperMode, setIsSniperMode] = useState(false);
   const [isQuantumMode, setIsQuantumMode] = useState(false);
   const [shareModalFeature, setShareModalFeature] = useState(null);
   const [features, setFeatures] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [sortBy, setSortBy] = useState('value'); // Default to value for bounties
   const [showForm, setShowForm] = useState(false);
@@ -32,8 +80,18 @@ const Board = () => {
   const [stats, setStats] = useState({ total_payout: 0, active_bounty: 0 });
   const [submitting, setSubmitting] = useState(false);
   const [launchedFeature, setLaunchedFeature] = useState(null);
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
 
-  const fetchStats = async () => {
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  const showToast = (message) => {
+    setToast(message);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 3000);
+  };
+
+  const fetchStats = useCallback(async () => {
       try {
           const res = await fetch('/api/stats');
           const json = await res.json();
@@ -41,10 +99,11 @@ const Board = () => {
       } catch (err) {
           console.error(err);
       }
-  };
+  }, []);
 
-  const fetchFeatures = async () => {
+  const fetchFeatures = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       let url = '/api/features';
       if (selectedCategory !== 'All') {
@@ -52,18 +111,25 @@ const Board = () => {
       }
       const res = await fetch(url);
       const json = await res.json();
-      setFeatures(json.data);
+      setFeatures(json.data || []);
     } catch (err) {
       console.error(err);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedCategory]);
 
   useEffect(() => {
     fetchFeatures();
     fetchStats();
-  }, [selectedCategory]);
+  }, [fetchFeatures, fetchStats]);
+
+  // Sorting a copy keeps state immutable and only re-runs when the list or the sort changes.
+  const sortedFeatures = useMemo(() => [...features].sort((a, b) => {
+    if (sortBy === 'value') return (b.pledged_amount || 0) - (a.pledged_amount || 0) || b.votes - a.votes;
+    return b.votes - a.votes || (b.pledged_amount || 0) - (a.pledged_amount || 0);
+  }), [features, sortBy]);
 
   const simulateAiEstimation = () => {
       const text = newFeature.description || '';
@@ -88,12 +154,7 @@ const Board = () => {
     const feat = features.find(f => f.id === id);
     addToPortfolio(id, 0, feat ? feat.current_price : 1);
 
-    // Simple notification
-    const div = document.createElement('div');
-    div.className = 'fixed bottom-20 right-4 sm:bottom-4 bg-emerald-900 text-white px-4 py-2 rounded shadow-lg animate-fade-in-up z-50 text-sm font-bold flex items-center gap-2 border border-emerald-700';
-    div.innerHTML = '<span>💼 Added to Watchlist</span>';
-    document.body.appendChild(div);
-    setTimeout(() => div.remove(), 3000);
+    showToast('Added to Watchlist');
 
     // Celebration
     confetti({
@@ -104,16 +165,17 @@ const Board = () => {
             x: e.clientX / window.innerWidth,
             y: e.clientY / window.innerHeight
         },
-        colors: ['#10B981', '#34D399', '#059669'] // Emerald shades
+        colors: ['#10B981', '#34D399', '#059669'], // Emerald shades
+        disableForReducedMotion: true,
     });
 
     // Optimistic UI
-    setFeatures(features.map(f => f.id === id ? { ...f, votes: f.votes + 1 } : f));
+    setFeatures(prev => prev.map(f => f.id === id ? { ...f, votes: f.votes + 1 } : f));
 
     try {
       await fetch(`/api/features/${id}/vote`, { method: 'POST' });
     } catch (err) {
-      setFeatures(features.map(f => f.id === id ? { ...f, votes: f.votes - 1 } : f));
+      setFeatures(prev => prev.map(f => f.id === id ? { ...f, votes: f.votes - 1 } : f));
     }
   };
 
@@ -131,10 +193,11 @@ const Board = () => {
               confetti({
                   particleCount: 150,
                   spread: 60,
-                  colors: ['#FFD700', '#FDB931'] // Gold
+                  colors: ['#FFD700', '#FDB931'], // Gold
+                  disableForReducedMotion: true,
               });
               // Optimistic update
-              setFeatures(features.map(f => f.id === id ? { ...f, is_boosted: 1 } : f));
+              setFeatures(prev => prev.map(f => f.id === id ? { ...f, is_boosted: 1 } : f));
               // Refresh to get correct order
               fetchFeatures();
               fetchStats(); // Update revenue
@@ -158,10 +221,11 @@ const Board = () => {
               confetti({
                   particleCount: 50,
                   spread: 180,
-                  colors: ['#EF4444', '#F87171'] // Red
+                  colors: ['#EF4444', '#F87171'], // Red
+                  disableForReducedMotion: true,
               });
               // Optimistic update
-              setFeatures(features.map(f => f.id === id ? {
+              setFeatures(prev => prev.map(f => f.id === id ? {
                   ...f,
                   deadline: json.new_deadline,
                   pledged_amount: (f.pledged_amount || 0) + 5
@@ -183,7 +247,8 @@ const Board = () => {
           particleCount: 100,
           spread: 70,
           origin: { y: 0.6 },
-          colors: ['#FFD700', '#FFA500'] // Gold colors
+          colors: ['#FFD700', '#FFA500'], // Gold colors
+          disableForReducedMotion: true,
       });
 
       setTimeout(() => {
@@ -201,7 +266,8 @@ const Board = () => {
           particleCount: 50,
           spread: 40,
           origin: { x: 0.9, y: 0.1 },
-          colors: ['#A855F7', '#D8B4FE'] // Purple
+          colors: ['#A855F7', '#D8B4FE'], // Purple
+          disableForReducedMotion: true,
       });
 
       alert(`Link copied! Share to earn 1% commissions.\nRef Code: ${code}`);
@@ -227,7 +293,7 @@ const Board = () => {
       const json = await res.json();
       // If the current view matches the new feature's category, prepend it
       if (selectedCategory === 'All' || selectedCategory.toLowerCase() === json.data.category) {
-          setFeatures([json.data, ...features]);
+          setFeatures(prev => [json.data, ...prev]);
       }
       setNewFeature({ title: '', description: '', category: 'Frontend', deadline: '', ticker: '' });
       setInitialPledge('');
@@ -241,7 +307,8 @@ const Board = () => {
           particleCount: 150,
           spread: 70,
           origin: { y: 0.6 },
-          colors: ['#10B981', '#34D399', '#059669'] // Emerald shades
+          colors: ['#10B981', '#34D399', '#059669'], // Emerald shades
+          disableForReducedMotion: true,
       });
       setLaunchedFeature(json.data);
     } catch (err) {
@@ -252,360 +319,388 @@ const Board = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <ETFDashboard />
-
+    <div className="space-y-8">
       {/* Global Stats Banner */}
-      <div className="bg-emerald-900 rounded-2xl p-6 mb-8 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-800 rounded-full mix-blend-multiply filter blur-3xl opacity-20 -mr-16 -mt-16"></div>
-        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-8">
-            <div>
-                <p className="text-emerald-300 text-sm font-medium uppercase tracking-wider mb-1">Market Volume (Paid Out)</p>
-                <p className="text-4xl font-extrabold tracking-tight">${(stats.total_payout || 0).toLocaleString()}</p>
-            </div>
-            <div>
-                <p className="text-emerald-300 text-sm font-medium uppercase tracking-wider mb-1">Active Bounty Pool</p>
-                <p className="text-4xl font-extrabold tracking-tight">${(stats.active_bounty || 0).toLocaleString()}</p>
-            </div>
-            <div>
-                <p className="text-yellow-300 text-sm font-medium uppercase tracking-wider mb-1">Platform Revenue</p>
-                <p className="text-4xl font-extrabold tracking-tight text-yellow-400">${(stats.platform_revenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-            </div>
+      <section aria-label="Market totals" className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-800 via-emerald-900 to-night p-6 sm:p-8 text-white shadow-raised">
+        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-emerald-400/20 blur-3xl" aria-hidden="true" />
+        <div className="relative grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8">
+            <StatTile label="Market Volume (Paid Out)" value={money(stats.total_payout)} />
+            <StatTile label="Active Bounty Pool" value={money(stats.active_bounty)} />
+            <StatTile label="Platform Revenue" value={money(stats.platform_revenue, 2)} accent />
         </div>
-      </div>
+      </section>
+
+      <ETFDashboard />
 
       <MarketHeatmap features={features} />
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Market Overview</h1>
-          <p className="text-gray-500">Trade, Invest, and Launch new Software IPOs.</p>
-        </div>
-        <div className="flex gap-2 flex-wrap sm:flex-nowrap">
-            <button
-            onClick={handleReferral}
-            className="inline-flex items-center px-4 py-2 border border-purple-200 shadow-sm text-sm font-bold rounded-md text-purple-700 bg-purple-50 hover:bg-purple-100 focus:outline-none"
-            >
-            <Share2 className="w-4 h-4 mr-2" />
-            Refer & Earn
-            </button>
-            <button
-            onClick={() => setShowInsider(true)}
-            className="inline-flex items-center px-4 py-2 border border-emerald-200 shadow-sm text-sm font-bold rounded-md text-emerald-800 bg-emerald-50 hover:bg-emerald-100 focus:outline-none"
-            >
-            <BarChart2 className="w-4 h-4 mr-2 text-emerald-600" />
-            Insider Intel
-            </button>
-            <button
-            onClick={() => setIsSniperMode(true)}
-            className="inline-flex items-center px-4 py-2 border border-red-200 shadow-sm text-sm font-bold rounded-md text-red-800 bg-red-50 hover:bg-red-100 focus:outline-none"
-            >
-            <Crosshair className="w-4 h-4 mr-2 text-red-600" />
-            Sniper Mode
-            </button>
-            <button
-            onClick={() => setIsQuantumMode(true)}
-            className="inline-flex items-center px-4 py-2 border border-indigo-500/30 shadow-sm text-sm font-bold rounded-md text-indigo-400 bg-gray-900 hover:bg-gray-800 focus:outline-none animate-pulse"
-            >
-            <Cpu className="w-4 h-4 mr-2 text-indigo-500" />
-            Quantum Algo
-            </button>
-            <button
-            onClick={handleMysteryBounty}
-            className="inline-flex items-center px-4 py-2 border border-emerald-200 shadow-sm text-sm font-bold rounded-md text-emerald-700 bg-emerald-50 hover:bg-emerald-100 focus:outline-none animate-pulse-gold"
-            >
-            <Sparkles className="w-4 h-4 mr-2 text-yellow-500" />
-            Mystery Bounty
-            </button>
-            <button
+      <section aria-labelledby="market-overview-title" className="space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div>
+            <h1 id="market-overview-title" className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Market Overview</h1>
+            <p className="mt-1 text-ink-muted">Trade, Invest, and Launch new Software IPOs.</p>
+          </div>
+          <button
+            type="button"
             onClick={() => setShowForm(!showForm)}
-            className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-bold rounded-md text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none shadow-lg hover:shadow-emerald-500/30 transition-all"
-            >
-            <Plus className="w-4 h-4 mr-2" />
+            aria-expanded={showForm}
+            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl text-sm font-semibold text-white bg-brand hover:bg-brand-strong shadow-sm shadow-emerald-600/30 transition-colors"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
             File IPO (S-1)
-            </button>
+          </button>
         </div>
-      </div>
 
-      <div className="flex flex-col sm:flex-row justify-between items-end sm:items-center gap-4 border-b border-gray-200 pb-1">
-          {/* Category Tabs */}
-          <nav className="-mb-px flex space-x-8 overflow-x-auto pb-2 sm:pb-0" aria-label="Tabs">
-            {CATEGORIES.map((cat) => (
-                <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`${
-                    selectedCategory === cat
-                    ? 'border-emerald-500 text-emerald-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors`}
-                >
-                {cat}
-                </button>
-            ))}
-          </nav>
-
-          {/* Sort Control */}
-          <div className="flex items-center space-x-2 text-sm pb-2">
-              <span className="text-gray-500">Sort by:</span>
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="border-none bg-gray-50 rounded-md text-gray-700 py-1 pl-2 pr-8 focus:ring-0 focus:outline-none cursor-pointer"
-              >
-                  <option value="value">Highest Bounty ($)</option>
-                  <option value="votes">Most Voted</option>
-              </select>
+        {/* Secondary tools: one row, scrolls sideways on small screens instead of wrapping into a wall of buttons */}
+        <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto">
+          <div className="flex gap-2 w-max sm:w-auto sm:flex-wrap" role="group" aria-label="Trading tools">
+            <button type="button" onClick={() => setShowInsider(true)} className={toolButtonClass}>
+              <BarChart2 className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+              Insider Intel
+            </button>
+            <button type="button" onClick={() => setIsSniperMode(true)} className={toolButtonClass}>
+              <Crosshair className="w-4 h-4 text-red-600" aria-hidden="true" />
+              Sniper Mode
+            </button>
+            <button type="button" onClick={() => setIsQuantumMode(true)} className={toolButtonClass}>
+              <Cpu className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+              Quantum Algo
+            </button>
+            <button type="button" onClick={handleMysteryBounty} className={toolButtonClass}>
+              <Sparkles className="w-4 h-4 text-amber-500" aria-hidden="true" />
+              Mystery Bounty
+            </button>
+            <button type="button" onClick={handleReferral} className={toolButtonClass}>
+              <Share2 className="w-4 h-4 text-purple-600" aria-hidden="true" />
+              Refer &amp; Earn
+            </button>
           </div>
-      </div>
+        </div>
 
-      {showInsider && <MarketInsider features={features} onClose={() => setShowInsider(false)} />}
-      {isSniperMode && <SniperMode features={features} onClose={() => setIsSniperMode(false)} />}
-      {isQuantumMode && <QuantumTradeModal onClose={() => { setIsQuantumMode(false); fetchFeatures(); fetchStats(); }} />}
-      {shareModalFeature && <ShareBountyModal feature={shareModalFeature} onClose={() => setShareModalFeature(null)} />}
-      {launchedFeature && <IPOLaunch feature={launchedFeature} onClose={() => setLaunchedFeature(null)} />}
+        <Suspense fallback={null}>
+          {showInsider && <MarketInsider features={features} onClose={() => setShowInsider(false)} />}
+          {isSniperMode && <SniperMode features={features} onClose={() => setIsSniperMode(false)} />}
+          {isQuantumMode && <QuantumTradeModal onClose={() => { setIsQuantumMode(false); fetchFeatures(); fetchStats(); }} />}
+          {shareModalFeature && <ShareBountyModal feature={shareModalFeature} onClose={() => setShareModalFeature(null)} />}
+          {launchedFeature && <IPOLaunch feature={launchedFeature} onClose={() => setLaunchedFeature(null)} />}
+        </Suspense>
 
-      {/* Suggestion Form */}
-      {showForm && (
-        <div className="bg-white p-6 rounded-lg shadow-md border border-gray-100 animate-fade-in-down">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                <Building className="w-5 h-5 text-gray-500" />
-                File IPO (S-1 Registration)
-            </h3>
-            <span className="text-xs text-gray-400 font-mono uppercase tracking-wider border border-gray-200 px-2 py-1 rounded">SEC Form 424B4</span>
-          </div>
-          <p className="text-sm text-gray-500 mb-6 bg-blue-50 p-3 rounded border border-blue-100">
-             <strong>Investor Note:</strong> Filing an Initial Project Offering (IPO) lists a new asset on the CodeStreet exchange.
-             Set your initial valuation carefully to attract early backers.
-             <br/><br/>
-             <span className="text-xs font-mono text-red-600 font-bold uppercase">Listing Fee: $50.00 (Deducted from seed capital)</span>
-          </p>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Suggestion Form */}
+        {showForm && (
+          <div className="bg-surface p-5 sm:p-6 rounded-card shadow-card ring-1 ring-line animate-fade-in-down">
+            <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+              <h3 className="text-lg font-semibold text-ink flex items-center gap-2">
+                  <Building className="w-5 h-5 text-ink-subtle" aria-hidden="true" />
+                  File IPO (S-1 Registration)
+              </h3>
+              <span className="text-xs text-ink-subtle font-mono rounded-md ring-1 ring-line px-2 py-1">SEC Form 424B4</span>
+            </div>
+            <div className="text-sm text-ink-muted mb-6 bg-blue-50 p-4 rounded-xl ring-1 ring-blue-100 space-y-2">
+               <p>
+                 <strong className="text-ink">Investor Note:</strong> Filing an Initial Project Offering (IPO) lists a new asset on the CodeStreet exchange.
+                 Set your initial valuation carefully to attract early backers.
+               </p>
+               <p className="font-semibold text-down">Listing Fee: $50.00 (Deducted from seed capital)</p>
+            </div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                  <label htmlFor="ipo-title" className={labelClass}>Project Name</label>
+                  <input
+                      id="ipo-title"
+                      type="text"
+                      required
+                      className={inputClass}
+                      placeholder="e.g. CodeStreet"
+                      value={newFeature.title}
+                      onChange={e => setNewFeature({...newFeature, title: e.target.value})}
+                  />
+                  </div>
+                  <div>
+                  <label htmlFor="ipo-ticker" className={labelClass}>Ticker Symbol (Optional)</label>
+                  <input
+                      id="ipo-ticker"
+                      type="text"
+                      maxLength={4}
+                      className={`${inputClass} uppercase font-mono`}
+                      placeholder="CODE"
+                      value={newFeature.ticker}
+                      onChange={e => setNewFeature({...newFeature, ticker: e.target.value.toUpperCase()})}
+                  />
+                  </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                <label className="block text-sm font-medium text-gray-700">Project Name</label>
-                <input
-                    type="text"
-                    required
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm p-2 border"
-                    placeholder="e.g. CodeStreet"
-                    value={newFeature.title}
-                    onChange={e => setNewFeature({...newFeature, title: e.target.value})}
-                />
+                    <label htmlFor="ipo-sector" className={labelClass}>Sector</label>
+                    <select
+                        id="ipo-sector"
+                        className={inputClass}
+                        value={newFeature.category}
+                        onChange={e => setNewFeature({...newFeature, category: e.target.value})}
+                    >
+                        {CATEGORIES.filter(c => c !== 'All').map(c => (
+                            <option key={c} value={c}>{c}</option>
+                        ))}
+                    </select>
                 </div>
+
+                 <div>
+                    <label htmlFor="deadline" className={labelClass}>Deadline</label>
+                    <input
+                        id="deadline"
+                        type="datetime-local"
+                        required
+                        className={inputClass}
+                        value={newFeature.deadline}
+                        onChange={e => setNewFeature({...newFeature, deadline: e.target.value})}
+                    />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="ipo-description" className={labelClass}>Description</label>
+                <textarea
+                  id="ipo-description"
+                  className={`${inputClass} h-auto py-2`}
+                  rows={3}
+                  placeholder="Definition of Done..."
+                  value={newFeature.description}
+                  onChange={e => setNewFeature({...newFeature, description: e.target.value})}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                <label className="block text-sm font-medium text-gray-700">Ticker Symbol (Optional)</label>
-                <input
-                    type="text"
-                    maxLength={4}
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm p-2 border uppercase font-mono"
-                    placeholder="CODE"
-                    value={newFeature.ticker}
-                    onChange={e => setNewFeature({...newFeature, ticker: e.target.value.toUpperCase()})}
-                />
-                </div>
-            </div>
-            <div>
-                <label className="block text-sm font-medium text-gray-700">Sector</label>
-                <select
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm p-2 border"
-                    value={newFeature.category}
-                    onChange={e => setNewFeature({...newFeature, category: e.target.value})}
-                >
-                    {CATEGORIES.filter(c => c !== 'All').map(c => (
-                        <option key={c} value={c}>{c}</option>
-                    ))}
-                </select>
-            </div>
-
-             <div>
-                <label htmlFor="deadline" className="block text-sm font-medium text-gray-700">Deadline</label>
-                <input
-                    id="deadline"
-                    type="datetime-local"
-                    required
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm p-2 border"
-                    value={newFeature.deadline}
-                    onChange={e => setNewFeature({...newFeature, deadline: e.target.value})}
-                />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Description</label>
-              <textarea
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm p-2 border"
-                rows={3}
-                placeholder="Definition of Done..."
-                value={newFeature.description}
-                onChange={e => setNewFeature({...newFeature, description: e.target.value})}
-              />
-            </div>
-
-            <div>
-                <label className="block text-sm font-medium text-gray-700">Projected Monthly Revenue ($)</label>
-                <input
-                    type="number"
-                    min="0"
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm p-2 border"
-                    placeholder="e.g. 5000"
-                    value={projRevenue}
-                    onChange={e => setProjRevenue(e.target.value)}
-                />
-            </div>
-
-            <div>
-                <label className="block text-sm font-medium text-gray-700">Initial Seed Capital ($)</label>
-                <div className="mt-1 flex rounded-md shadow-sm">
-                    <div className="relative flex-grow focus-within:z-10">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <span className="text-gray-500 sm:text-sm">$</span>
-                        </div>
-                        <input
+                    <label htmlFor="ipo-revenue" className={labelClass}>Projected Monthly Revenue ($)</label>
+                    <input
+                        id="ipo-revenue"
                         type="number"
                         min="0"
-                        className="focus:ring-emerald-500 focus:border-emerald-500 block w-full rounded-none rounded-l-md pl-7 sm:text-sm border-gray-300 border p-2"
-                        placeholder="0"
-                        value={initialPledge}
-                        onChange={e => setInitialPledge(e.target.value)}
-                        />
-                    </div>
-                    <button
-                        type="button"
-                        onClick={simulateAiEstimation}
-                        className="-ml-px relative inline-flex items-center space-x-2 px-4 py-2 border border-gray-300 text-sm font-medium rounded-r-md text-gray-700 bg-gray-50 hover:bg-gray-100 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
-                    >
-                        <Sparkles className="h-4 w-4 text-purple-500" />
-                        <span>Ask AI Valuation</span>
-                    </button>
+                        className={inputClass}
+                        placeholder="e.g. 5000"
+                        value={projRevenue}
+                        onChange={e => setProjRevenue(e.target.value)}
+                    />
                 </div>
-                <p className="mt-1 text-xs text-gray-500">
-                    Est. Valuation: <span className="font-bold text-emerald-600">${((parseFloat(initialPledge) || 0) * 100).toLocaleString()}</span>
-                </p>
-            </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-gray-100">
-                <button
-                    type="button"
-                    onClick={() => setShowForm(false)}
-                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
-                >
-                    Withdraw Filing
-                </button>
-                <button
-                    type="submit"
-                    disabled={submitting}
-                    className="px-4 py-2 text-sm font-bold text-white bg-emerald-600 rounded-md hover:bg-emerald-700 disabled:opacity-50 flex items-center gap-2 shadow-lg hover:shadow-emerald-500/30 transition-all"
-                >
-                    {submitting ? 'Underwriting...' : 'List on Exchange'}
-                    <TrendingUp className="w-4 h-4" />
-                </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Feature List (Table View) */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        {loading ? (
-            <div className="p-12 text-center text-gray-400">Loading Market Data...</div>
-        ) : features.length === 0 ? (
-             <div className="text-center py-12 bg-white">
-                <p className="text-gray-500">No active IPOs in this sector.</p>
-            </div>
-        ) : (
-        <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-            <tr>
-                <th className="px-6 py-2 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Ticker</th>
-                <th className="px-6 py-2 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Asset</th>
-                <th className="hidden sm:table-cell px-6 py-2 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Sector</th>
-                <th className="px-6 py-2 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Trend</th>
-                <th className="px-6 py-2 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Price</th>
-                <th className="px-6 py-2 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Mkt Cap</th>
-                <th className="px-6 py-2 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Volume (Votes)</th>
-                <th className="px-6 py-2 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Trade</th>
-            </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-            {features
-                .sort((a, b) => {
-                    if (sortBy === 'value') return (b.pledged_amount || 0) - (a.pledged_amount || 0) || b.votes - a.votes;
-                    return b.votes - a.votes || (b.pledged_amount || 0) - (a.pledged_amount || 0);
-                })
-                .map((feature) => (
-                <tr
-                    key={feature.id}
-                    onClick={() => navigate(`/feature/${feature.id}`)}
-                    className={`hover:bg-gray-50 cursor-pointer transition-colors ${feature.is_boosted ? 'bg-yellow-50/30' : ''}`}
-                >
-                    <td className="px-6 py-2 whitespace-nowrap">
-                        <div className="flex items-center">
-                            <div className={`flex-shrink-0 h-6 w-12 rounded flex items-center justify-center text-xs font-bold font-mono text-white ${
-                                feature.category === 'AI' ? 'bg-indigo-600' :
-                                feature.category === 'Mobile' ? 'bg-purple-600' :
-                                feature.category === 'Frontend' ? 'bg-emerald-600' :
-                                feature.category === 'Backend' ? 'bg-blue-600' : 'bg-gray-600'
-                            }`}>
-                                {feature.ticker || feature.title.substring(0,3).toUpperCase()}
+                <div>
+                    <label htmlFor="ipo-seed" className={labelClass}>Initial Seed Capital ($)</label>
+                    <div className="mt-1 flex rounded-lg shadow-sm">
+                        <div className="relative flex-grow focus-within:z-10">
+                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <span className="text-ink-subtle text-sm">$</span>
                             </div>
-                            {!!feature.is_boosted && <Zap className="w-3 h-3 ml-1 text-yellow-500" />}
+                            <input
+                            id="ipo-seed"
+                            type="number"
+                            min="0"
+                            className="block w-full h-11 rounded-l-lg border border-line-strong bg-surface pl-7 pr-3 text-sm text-ink focus:border-brand focus:ring-2 focus:ring-emerald-500/30 focus:outline-none"
+                            placeholder="0"
+                            value={initialPledge}
+                            onChange={e => setInitialPledge(e.target.value)}
+                            />
                         </div>
-                    </td>
-                    <td className="px-6 py-2">
-                        <div className="flex flex-col">
-                            <span className="text-sm font-bold text-gray-900 line-clamp-1">{feature.title}</span>
-                            <span className="text-xs text-gray-500 line-clamp-1 hidden sm:block">{feature.description}</span>
-                        </div>
-                    </td>
-                    <td className="hidden sm:table-cell px-6 py-2 whitespace-nowrap">
-                        <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800 capitalize">
-                        {feature.category}
-                        </span>
-                    </td>
-                    <td className="px-6 py-2 whitespace-nowrap text-right min-w-[100px]">
-                        <Sparkline data={feature.sparkline_data} />
-                    </td>
-                    <td className="px-6 py-2 whitespace-nowrap text-right">
-                        <div className="text-sm font-mono font-bold text-emerald-600">
-                            ${(feature.current_price || 1.00).toFixed(2)}
-                        </div>
-                        <div className={`text-xs font-mono ${(feature.day_change || 0) >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                           {(feature.day_change || 0) >= 0 ? '+' : ''}{(feature.day_change || 0)}%
-                        </div>
-                    </td>
-                    <td className="px-6 py-2 whitespace-nowrap text-right text-sm text-gray-900 font-mono font-bold">
-                        ${((feature.votes * (feature.current_price || 1)).toLocaleString(undefined, { maximumFractionDigits: 0 }))}
-                    </td>
-                    <td className="px-6 py-2 whitespace-nowrap text-right text-sm text-gray-500 font-mono">
-                        {feature.votes.toLocaleString()}
-                    </td>
-                    <td className="px-6 py-2 whitespace-nowrap text-right text-sm font-medium">
-                        <div className="flex items-center justify-end gap-2">
-                            <button
-                                onClick={(e) => handleVote(e, feature.id)}
-                                className="text-emerald-600 hover:text-emerald-900 bg-emerald-50 px-2 py-1 rounded border border-emerald-200 text-xs font-bold"
-                            >
-                                BUY
-                            </button>
-                             <button
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setShareModalFeature(feature);
-                                }}
-                                className="text-gray-400 hover:text-gray-600"
-                            >
-                                <Share2 className="w-4 h-4" />
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-            ))}
-            </tbody>
-        </table>
+                        <button
+                            type="button"
+                            onClick={simulateAiEstimation}
+                            className="-ml-px inline-flex items-center gap-2 h-11 px-3 sm:px-4 rounded-r-lg border border-line-strong bg-surface-muted text-sm font-medium text-ink-muted hover:bg-line"
+                        >
+                            <Sparkles className="h-4 w-4 text-purple-500" aria-hidden="true" />
+                            <span>Ask AI Valuation</span>
+                        </button>
+                    </div>
+                    <p className="mt-1 text-xs text-ink-subtle">
+                        Est. Valuation: <span className="font-semibold text-up">${((parseFloat(initialPledge) || 0) * 100).toLocaleString()}</span>
+                    </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t border-line">
+                  <button
+                      type="button"
+                      onClick={() => setShowForm(false)}
+                      className="h-11 px-4 text-sm font-medium text-ink-muted bg-surface rounded-xl ring-1 ring-line-strong hover:bg-surface-muted"
+                  >
+                      Withdraw Filing
+                  </button>
+                  <button
+                      type="submit"
+                      disabled={submitting}
+                      className="h-11 px-5 text-sm font-semibold text-white bg-brand rounded-xl hover:bg-brand-strong disabled:opacity-50 inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                      {submitting ? 'Underwriting...' : 'List on Exchange'}
+                      <TrendingUp className="w-4 h-4" aria-hidden="true" />
+                  </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+            {/* Category filters */}
+            <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto">
+              <div className="inline-flex gap-1 rounded-xl bg-surface-muted p-1 ring-1 ring-line" role="group" aria-label="Filter by sector">
+                {CATEGORIES.map((cat) => (
+                    <button
+                    type="button"
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    aria-pressed={selectedCategory === cat}
+                    className={`whitespace-nowrap h-9 px-3.5 rounded-lg text-sm font-medium transition-colors ${
+                        selectedCategory === cat
+                        ? 'bg-surface text-ink shadow-sm ring-1 ring-line'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                    >
+                    {cat}
+                    </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Sort Control */}
+            <div className="flex items-center gap-2 text-sm">
+                <label htmlFor="board-sort" className="text-ink-subtle">Sort by</label>
+                <select
+                  id="board-sort"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="h-9 rounded-lg border border-line-strong bg-surface pl-3 pr-8 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                >
+                    <option value="value">Highest Bounty ($)</option>
+                    <option value="votes">Most Voted</option>
+                </select>
+            </div>
         </div>
+
+        {/* Feature List (Table View) */}
+        <div className="bg-surface rounded-card shadow-card ring-1 ring-line overflow-hidden">
+          {loading ? (
+              <div role="status" aria-live="polite">
+                <span className="sr-only">Loading Market Data...</span>
+                <SkeletonRows />
+              </div>
+          ) : loadError ? (
+              <div className="flex flex-col items-center text-center gap-3 px-6 py-14">
+                <p className="font-semibold text-ink">Couldn&apos;t load market data</p>
+                <p className="text-sm text-ink-muted">Check your connection and try again.</p>
+                <button type="button" onClick={fetchFeatures} className="inline-flex items-center gap-2 h-11 px-4 rounded-xl text-sm font-semibold ring-1 ring-line-strong text-ink hover:bg-surface-muted">
+                  <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                  Retry
+                </button>
+              </div>
+          ) : features.length === 0 ? (
+               <div className="flex flex-col items-center text-center gap-3 px-6 py-14">
+                  <span className="grid place-items-center w-12 h-12 rounded-full bg-surface-muted text-ink-subtle" aria-hidden="true">
+                    <Inbox className="w-6 h-6" />
+                  </span>
+                  <p className="text-ink-muted">No active IPOs in this sector.</p>
+              </div>
+          ) : (
+          <div className="overflow-x-auto">
+          <table className="min-w-full">
+              <thead className="bg-surface-muted/70 border-b border-line">
+              <tr className="text-left text-xs font-semibold text-ink-subtle">
+                  <th scope="col" className="px-4 sm:px-6 py-3">Asset</th>
+                  <th scope="col" className="hidden md:table-cell px-4 py-3">Sector</th>
+                  <th scope="col" className="hidden sm:table-cell px-4 py-3 text-right">Trend</th>
+                  <th scope="col" className="px-4 py-3 text-right">Price</th>
+                  <th scope="col" className="hidden lg:table-cell px-4 py-3 text-right">Mkt Cap</th>
+                  <th scope="col" className="hidden lg:table-cell px-4 py-3 text-right">Volume (Votes)</th>
+                  <th scope="col" className="px-4 sm:px-6 py-3 text-right"><span className="sr-only sm:not-sr-only">Trade</span></th>
+              </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+              {sortedFeatures.map((feature) => {
+                  const ticker = feature.ticker || feature.title.substring(0, 3).toUpperCase();
+                  const change = feature.day_change || 0;
+                  const price = feature.current_price || 1.00;
+                  return (
+                  <tr
+                      key={feature.id}
+                      onClick={() => navigate(`/feature/${feature.id}`)}
+                      className={`group cursor-pointer transition-colors hover:bg-surface-muted/60 ${feature.is_boosted ? 'bg-amber-50/60' : ''}`}
+                  >
+                      <td className="px-4 sm:px-6 py-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                              <span className={`shrink-0 inline-flex h-7 min-w-14 px-1.5 items-center justify-center rounded-md text-xs font-semibold font-mono text-white ${TICKER_TONES[(feature.category || '').toLowerCase()] || 'bg-gray-600'}`}>
+                                  {ticker}
+                              </span>
+                              <div className="flex flex-col min-w-0">
+                                  <a
+                                    href={`${featureHrefBase}/${feature.id}`}
+                                    onClick={(e) => openFeature(e, feature.id)}
+                                    className="text-sm font-semibold text-ink line-clamp-1 group-hover:text-brand-strong"
+                                  >
+                                    {feature.title}
+                                    {!!feature.is_boosted && <Zap className="inline w-3.5 h-3.5 ml-1 -mt-0.5 text-amber-500" aria-label="Boosted" />}
+                                  </a>
+                                  <span className="text-xs text-ink-subtle line-clamp-1 hidden sm:block">{feature.description}</span>
+                              </div>
+                          </div>
+                      </td>
+                      <td className="hidden md:table-cell px-4 py-3 whitespace-nowrap">
+                          <span className="inline-flex px-2.5 py-0.5 text-xs font-medium rounded-full bg-surface-muted text-ink-muted capitalize">
+                          {feature.category}
+                          </span>
+                      </td>
+                      <td className="hidden sm:table-cell px-4 py-3 whitespace-nowrap text-right">
+                          <Sparkline data={feature.sparkline_data} />
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-right font-mono">
+                          <div className="text-sm font-semibold text-ink">
+                              ${price.toFixed(2)}
+                          </div>
+                          <div className={`text-xs ${change >= 0 ? 'text-up' : 'text-down'}`}>
+                             {change >= 0 ? '+' : ''}{change}%
+                          </div>
+                      </td>
+                      <td className="hidden lg:table-cell px-4 py-3 whitespace-nowrap text-right text-sm text-ink font-mono font-medium">
+                          ${((feature.votes * price).toLocaleString(undefined, { maximumFractionDigits: 0 }))}
+                      </td>
+                      <td className="hidden lg:table-cell px-4 py-3 whitespace-nowrap text-right text-sm text-ink-muted font-mono">
+                          {feature.votes.toLocaleString()}
+                      </td>
+                      <td className="px-4 sm:px-6 py-3 whitespace-nowrap text-right">
+                          <div className="flex items-center justify-end gap-1">
+                              <button
+                                  type="button"
+                                  onClick={(e) => handleVote(e, feature.id)}
+                                  aria-label={`Buy ${ticker}`}
+                                  className="h-11 sm:h-9 px-3.5 rounded-lg text-sm font-semibold text-brand-strong bg-brand-soft ring-1 ring-emerald-200 hover:bg-emerald-100 transition-colors"
+                              >
+                                  Buy
+                              </button>
+                               <button
+                                  type="button"
+                                  onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      setShareModalFeature(feature);
+                                  }}
+                                  aria-label={`Share ${feature.title}`}
+                                  className="grid place-items-center w-11 h-11 sm:w-9 sm:h-9 rounded-lg text-ink-subtle hover:text-ink hover:bg-surface-muted"
+                              >
+                                  <Share2 className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                          </div>
+                      </td>
+                  </tr>
+                  );
+              })}
+              </tbody>
+          </table>
+          </div>
+          )}
+        </div>
+      </section>
+
+      <div role="status" aria-live="polite" className="fixed bottom-24 lg:bottom-6 right-4 z-50 pointer-events-none">
+        {toast && (
+          <div className="flex items-center gap-2 rounded-xl bg-night px-4 py-3 text-sm font-semibold text-white shadow-raised ring-1 ring-emerald-500/40 animate-fade-in-up">
+            <Briefcase className="w-4 h-4 text-emerald-300" aria-hidden="true" />
+            {toast}
+          </div>
         )}
       </div>
     </div>

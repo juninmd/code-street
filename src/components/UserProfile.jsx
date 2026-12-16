@@ -358,8 +358,8 @@ const UserProfile = () => {
     };
 
     return (
-        <div className="max-w-4xl mx-auto p-4 space-y-6 animate-fade-in-up">
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div className="max-w-4xl mx-auto space-y-6 animate-fade-in-up">
+            <div className="bg-surface rounded-card shadow-card ring-1 ring-line overflow-hidden">
                 <div className="bg-emerald-600 h-32 relative overflow-hidden">
                     {/* VIP Background Layer */}
                     <div className={`absolute inset-0 bg-gradient-to-r opacity-90 ${vip.color}`}></div>
@@ -372,7 +372,7 @@ const UserProfile = () => {
                     </div>
                     {/* VIP Label */}
                     <div className="absolute top-4 right-4 z-10">
-                        <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold uppercase tracking-widest shadow-lg border ${vip.border} ${vip.text} bg-black/40 backdrop-blur-sm`}>
+                        <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold shadow-lg border ${vip.border} ${vip.text} bg-black/40 backdrop-blur-sm`}>
                             {vip.icon} {vip.name}
                         </span>
                     </div>
@@ -420,15 +420,15 @@ const UserProfile = () => {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
 
                         <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
-                            <p className="text-gray-500 text-xs font-bold uppercase tracking-wider">Net Worth</p>
+                            <p className="text-gray-500 text-xs font-bold">Net Worth</p>
                             <p className="text-2xl font-bold text-gray-900">${netWorth.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
                         </div>
                         <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
-                            <p className="text-gray-500 text-xs font-bold uppercase tracking-wider">Liquid Cash</p>
+                            <p className="text-gray-500 text-xs font-bold">Liquid Cash</p>
                             <p className="text-2xl font-bold text-emerald-600">${cashBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
                         </div>
                         <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
-                            <p className="text-gray-500 text-xs font-bold uppercase tracking-wider">Portfolio Assets</p>
+                            <p className="text-gray-500 text-xs font-bold">Portfolio Assets</p>
                             <p className="text-2xl font-bold text-blue-600">{portfolio.length}</p>
                         </div>
                     </div>

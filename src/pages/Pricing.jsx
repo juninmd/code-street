@@ -49,7 +49,7 @@ const Pricing = () => {
     };
 
     return (
-        <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto py-4 sm:py-8">
             <div className="text-center mb-16 animate-fade-in-up">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 border border-blue-200 text-blue-800 text-sm font-semibold mb-6">
                     <Building2 className="w-4 h-4" />
@@ -71,7 +71,7 @@ const Pricing = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
                 {/* Startup Tier */}
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 hover:shadow-md transition-shadow relative overflow-hidden">
+                <div className="bg-surface rounded-card shadow-card ring-1 ring-line p-8 hover:shadow-md transition-shadow relative overflow-hidden">
                     <div className="absolute top-0 right-0 p-6 opacity-5">
                         <Activity className="w-32 h-32" />
                     </div>
@@ -116,7 +116,7 @@ const Pricing = () => {
                     <div className="relative z-10">
                         <div className="flex justify-between items-center mb-2">
                             <h3 className="text-2xl font-bold text-white">Enterprise Workspace</h3>
-                            <span className="bg-indigo-500/20 text-indigo-300 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider border border-indigo-500/30">
+                            <span className="bg-indigo-500/20 text-indigo-300 text-xs font-bold px-3 py-1 rounded-full border border-indigo-500/30">
                                 Recommended
                             </span>
                         </div>

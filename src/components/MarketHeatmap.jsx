@@ -19,73 +19,71 @@ const MarketHeatmap = ({ features = [] }) => {
 
   if (activeFeatures.length === 0) return null;
 
+  // Simulate "Heat" based on votes (momentum) relative to others; computed once, not per tile
+  const maxVotes = Math.max(...activeFeatures.map(f => f.votes)) || 1;
   const getColor = (feature) => {
-    // Simulate "Heat" based on votes (momentum) relative to others
-    const maxVotes = Math.max(...activeFeatures.map(f => f.votes)) || 1;
     const intensity = feature.votes / maxVotes;
 
-    // Green shades for positive momentum
-    if (intensity > 0.8) return 'bg-emerald-500'; // Hot
-    if (intensity > 0.6) return 'bg-emerald-600';
-    if (intensity > 0.4) return 'bg-emerald-700';
-    if (intensity > 0.2) return 'bg-emerald-800';
-    return 'bg-gray-700'; // Cold
+    // Green shades for positive momentum; text color keeps AA contrast on each shade
+    if (intensity > 0.8) return 'bg-emerald-400 text-emerald-950'; // Hot
+    if (intensity > 0.6) return 'bg-emerald-500 text-emerald-950';
+    if (intensity > 0.4) return 'bg-emerald-700 text-white';
+    if (intensity > 0.2) return 'bg-emerald-800 text-white';
+    return 'bg-slate-700 text-white'; // Cold
   };
 
   return (
-    <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6">
-      <div className="flex justify-between items-center mb-3">
-          <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+    <section aria-labelledby="heatmap-title" className="bg-surface p-4 sm:p-5 rounded-card shadow-card ring-1 ring-line">
+      <div className="flex flex-wrap justify-between items-baseline gap-2 mb-3">
+          <h2 id="heatmap-title" className="text-base font-semibold text-ink flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
             Live Market Map
-          </h3>
-          <span className="text-xs text-gray-400">Size = Market Cap • Color = Momentum</span>
+          </h2>
+          <span className="text-xs text-ink-subtle">Size = Market Cap • Color = Momentum</span>
       </div>
 
       {/* Grid Container */}
-      <div className="flex flex-wrap content-start w-full h-48 sm:h-64 rounded-lg overflow-hidden bg-gray-900 p-1 gap-1">
+      <div className="flex flex-wrap content-start w-full h-48 sm:h-64 rounded-xl overflow-hidden bg-night p-1 gap-1">
         {activeFeatures.map((feature) => {
           // Calculate relative size
           const percent = ((feature.pledged_amount || 0) / totalCap) * 100;
           // Minimum visibility (1% or decent pixel width)
           const width = Math.max(percent, 2);
           const colorClass = getColor(feature);
+          const label = `${feature.title}: $${(feature.pledged_amount || 0).toLocaleString()} • ${feature.votes} Votes`;
 
           return (
-            <div
+            <button
+              type="button"
               key={feature.id}
               onClick={() => navigate(`/feature/${feature.id}`)}
               style={{
                 width: `calc(${width}% - 4px)`,
                 flexGrow: 1,
-                minWidth: '40px'
+                minWidth: '44px'
               }}
               className={`
-                relative flex flex-col items-center justify-center p-1
-                cursor-pointer transition-all hover:brightness-110 hover:scale-[1.02] hover:z-10
-                rounded-sm border border-black/10 shadow-sm
+                relative flex flex-col items-center justify-center p-1 min-h-11
+                hover:brightness-110 focus-visible:z-10
+                rounded-md
                 ${colorClass}
               `}
-              title={`${feature.title}: $${(feature.pledged_amount || 0).toLocaleString()} • ${feature.votes} Votes`}
+              title={label}
+              aria-label={label}
             >
-              <span className="text-white font-bold text-[10px] sm:text-xs truncate w-full text-center leading-tight">
+              <span className="font-semibold text-xs truncate w-full text-center leading-tight">
                 {feature.ticker || feature.title.substring(0, 3).toUpperCase()}
               </span>
               {(feature.pledged_amount > 0) && (
-                <span className="text-white/80 text-[9px] font-mono truncate hidden sm:block">
+                <span className="opacity-80 text-xs font-mono truncate hidden sm:block">
                     ${feature.pledged_amount < 1000 ? feature.pledged_amount : (feature.pledged_amount/1000).toFixed(1) + 'k'}
                 </span>
               )}
-            </div>
+            </button>
           );
         })}
-        {activeFeatures.length === 0 && (
-             <div className="w-full h-full flex items-center justify-center text-gray-500">
-                 Market Closed (No Active IPOs)
-             </div>
-        )}
       </div>
-    </div>
+    </section>
   );
 };
 

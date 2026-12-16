@@ -214,6 +214,9 @@ db.serialize(() => {
     db.run('CREATE INDEX IF NOT EXISTS idx_pledges_feature_id ON pledges(feature_id)');
     db.run('CREATE INDEX IF NOT EXISTS idx_features_category ON features(category)');
     db.run('CREATE INDEX IF NOT EXISTS idx_features_is_boosted ON features(is_boosted)');
+    // Feeds /api/features (sparklines) and /api/pledges/recent: both read the newest pledges first,
+    // which without this index means a full scan plus a temp B-tree sort on every poll.
+    db.run('CREATE INDEX IF NOT EXISTS idx_pledges_created_at ON pledges(created_at)');
 });
 
 module.exports = db;

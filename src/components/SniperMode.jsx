@@ -98,7 +98,7 @@ const SniperMode = ({ features, onClose }) => {
               </div>
           ) : target ? (
               <div className="bg-gray-900 border-2 border-red-500 p-8 rounded-xl shadow-[0_0_50px_rgba(239,68,68,0.3)] animate-bounce-in">
-                  <div className="inline-flex items-center gap-2 bg-red-500/20 px-4 py-1 rounded-full text-red-500 font-bold text-xs uppercase tracking-widest mb-6 border border-red-500/50">
+                  <div className="inline-flex items-center gap-2 bg-red-500/20 px-4 py-1 rounded-full text-red-500 font-bold text-xs mb-6 border border-red-500/50">
                       <Crosshair className="w-4 h-4" />
                       Target Acquired
                   </div>
@@ -122,7 +122,7 @@ const SniperMode = ({ features, onClose }) => {
 
                   <a
                     href={`/feature/${target.id}`}
-                    className="inline-block w-full bg-red-600 hover:bg-red-700 text-white font-bold py-4 rounded-lg text-lg uppercase tracking-wider transition-all hover:scale-105 shadow-lg shadow-red-900/50"
+                    className="inline-block w-full bg-red-600 hover:bg-red-700 text-white font-bold py-4 rounded-lg text-lg transition-all hover:scale-105 shadow-lg shadow-red-900/50"
                   >
                       Execute Trade
                   </a>

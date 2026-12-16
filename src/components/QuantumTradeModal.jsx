@@ -161,7 +161,7 @@ const QuantumTradeModal = ({ onClose }) => {
                                 </div>
 
                                 <div className="bg-black p-4 rounded border border-gray-800">
-                                    <h5 className="text-xs text-gray-500 font-bold mb-3 uppercase tracking-wider flex items-center">
+                                    <h5 className="text-xs text-gray-500 font-bold mb-3 flex items-center">
                                         <Terminal className="w-3 h-3 mr-1" /> Trade Log
                                     </h5>
                                     <div className="space-y-2 max-h-40 overflow-y-auto pr-2 custom-scrollbar">
@@ -214,7 +214,7 @@ const QuantumTradeModal = ({ onClose }) => {
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-600 shadow-sm px-4 py-2 bg-transparent text-base font-medium text-gray-300 hover:bg-gray-700 hover:text-white focus:outline-none sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm transition-colors"
+                                className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-600 shadow-sm px-4 py-2 bg-transparent text-base font-medium text-gray-300 hover:bg-gray-700 hover:text-white sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm transition-colors"
                             >
                                 Cancel
                             </button>
