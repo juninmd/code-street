@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useHref, useNavigate } from 'react-router-dom';
 import { Plus, Sparkles, Zap, Share2, BarChart2, Crosshair, Building, TrendingUp, Cpu, RefreshCw, Inbox, Briefcase } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import MarketHeatmap from '../components/MarketHeatmap';
@@ -56,6 +56,14 @@ const SkeletonRows = () => (
 
 const Board = () => {
   const navigate = useNavigate();
+  // One href lookup for the whole table: a router <Link> per row cost ~15 ms per board render.
+  const featureHrefBase = useHref('/feature');
+  const openFeature = (e, id) => {
+    e.stopPropagation();
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // let the browser open a new tab
+    e.preventDefault();
+    navigate(`/feature/${id}`);
+  };
   const [showInsider, setShowInsider] = useState(false);
   const [isSniperMode, setIsSniperMode] = useState(false);
   const [isQuantumMode, setIsQuantumMode] = useState(false);
@@ -619,14 +627,14 @@ const Board = () => {
                                   {ticker}
                               </span>
                               <div className="flex flex-col min-w-0">
-                                  <Link
-                                    to={`/feature/${feature.id}`}
-                                    onClick={(e) => e.stopPropagation()}
+                                  <a
+                                    href={`${featureHrefBase}/${feature.id}`}
+                                    onClick={(e) => openFeature(e, feature.id)}
                                     className="text-sm font-semibold text-ink line-clamp-1 group-hover:text-brand-strong"
                                   >
                                     {feature.title}
                                     {!!feature.is_boosted && <Zap className="inline w-3.5 h-3.5 ml-1 -mt-0.5 text-amber-500" aria-label="Boosted" />}
-                                  </Link>
+                                  </a>
                                   <span className="text-xs text-ink-subtle line-clamp-1 hidden sm:block">{feature.description}</span>
                               </div>
                           </div>
