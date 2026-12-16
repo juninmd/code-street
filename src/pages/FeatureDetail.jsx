@@ -1,20 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { ChevronUp, ArrowLeft, MessageSquare, Send, DollarSign, Briefcase, Share2, FileText, X } from 'lucide-react';
 import { format } from 'date-fns';
 import confetti from 'canvas-confetti';
 import PageFallback from '../components/PageFallback';
 import ShareBountyModal from '../components/ShareBountyModal';
-import PriceChart from '../components/PriceChart';
 import AnalystRating from '../components/AnalystRating';
 import PaymentModal from '../components/PaymentModal';
 import OptionsChain from '../components/OptionsChain';
 import HackerLeakModal from '../components/HackerLeakModal';
+
 import { Terminal } from 'lucide-react';
 import { addToPortfolio } from '../utils/portfolio';
 import { triggerHaptic } from '../utils/haptics';
 import { addXP } from '../utils/leveling';
 import { adminFetch } from '../utils/adminFetch';
+
+// The chart pulls in recharts (~250 kB); load it next to the page instead of blocking it.
+const PriceChart = lazy(() => import('../components/PriceChart'));
 
 const ORDER_FAILED = '⚠️ Order not filled. Try again.';
 
@@ -306,7 +309,9 @@ const FeatureDetail = () => {
 
                       {/* Price History Chart */}
                       <div className="mt-6">
-                        <PriceChart history={history} candlesticks={candlesticks} />
+                        <Suspense fallback={<div className="h-80 rounded-xl bg-surface-muted animate-pulse motion-reduce:animate-none" aria-hidden="true" />}>
+                          <PriceChart history={history} candlesticks={candlesticks} />
+                        </Suspense>
                       </div>
 
                       {/* Options Chain */}
