@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowUpRight, ArrowDownRight, Layers, Briefcase, X } from 'lucide-react';
 import { triggerHaptic } from '../utils/haptics';
+import { getCashBalance } from '../utils/portfolio';
 
 export default function ETFDashboard() {
     const [etfs, setEtfs] = useState([]);
@@ -29,7 +30,7 @@ export default function ETFDashboard() {
         if (isNaN(amount) || amount <= 0) return alert('Enter a valid amount');
 
         // Deduct from local cash
-        const currentCash = parseFloat(localStorage.getItem('cash_balance') || '0');
+        const currentCash = getCashBalance();
         if (amount > currentCash) {
             alert('Insufficient funds in portfolio.');
             return;

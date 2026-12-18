@@ -27,6 +27,7 @@ describe('Portfolio Component', () => {
         await waitFor(() => {
             expect(screen.getByText('No Assets Found')).toBeInTheDocument();
         });
+        expect(screen.getByText('$5,000.00')).toBeInTheDocument();
     });
 
     test('renders portfolio items from localStorage', async () => {

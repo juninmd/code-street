@@ -1,154 +1,146 @@
-# 📈 CodeStreet - The Feature Futures Exchange (SaaS)
+# 📈 CodeStreet — The Feature Futures Exchange
 
 ![React 19](https://img.shields.io/badge/frontend-React%2019-blue.svg)
 ![Node.js](https://img.shields.io/badge/backend-Node.js-green.svg)
-![ArgoCD](https://img.shields.io/badge/ArgoCD-Synced-success?style=flat-square&logo=argocd)
 ![Tailwind CSS v4](https://img.shields.io/badge/UI-Tailwind%20v4-blueviolet.svg)
 ![PWA](https://img.shields.io/badge/mobile-PWA%20Ready-orange.svg)
-![License](https://img.shields.io/badge/license-MIT-green.svg)
 
-
-**CodeStreet** é a primeira plataforma de roadmap financiada coletivamente que transforma solicitações de recursos em ativos financeiros negociáveis. É um marketplace B2B SaaS onde equipes de produto podem monetizar seu backlog através de uma simulação de mercado de alta fidelidade.
+**CodeStreet** é uma plataforma de roadmap financiada coletivamente: solicitações de features viram ativos negociáveis em uma simulação de mercado. Times de produto podem transformar o backlog em um exchange simulado com IPOs, ETFs, opções, dividendos e ferramentas de IA.
 
 ---
 
-## 💎 Visão Geral do Produto
+## ✨ O que existe no produto
 
-O CodeStreet resolve o problema da priorização de recursos transformando o backlog em um mercado aberto. Em vez de votação simples, os usuários "investem" em recursos que desejam ver implementados. Isso cria um sinal de mercado real para gerentes de produto, onde o capital (mesmo que simulado) dita a urgência e o valor.
-
-### 🌟 Diferenciais Competitivos
-
-*   **Financial Signal for Product:** Substitui o "eu acho" por "o mercado diz".
-*   **Predictive Revenue:** Projetar ARR com base no interesse de IPO de novas features.
-*   **Crowdsourced Prioritization:** Onde os stakeholders votam com seu orçamento.
-*   **Viral Growth Loop:** Incentiva usuários a compartilhar features para aumentar o valor de suas ações.
-
----
-
-## ✨ Recursos de Elite (V1 MVP)
-
-### 📊 Mercado de Futuros & IPOs
-Compre ações em features antes mesmo de serem codificadas. O sistema gerencia o lançamento de novos "Ativos de Código", permitindo que os usuários comprem fatias de valor de uma funcionalidade futura. Dinheiro real, priorização real.
-
-### 🎯 Sniper Mode (AI Analytics)
-Utiliza análise de mercado orientada por IA para encontrar ativos (features) subvalorizados. O Sniper Mode analisa o sentimento dos commits, a velocidade de desenvolvimento e a demanda dos usuários para sugerir os melhores investimentos.
-
-### 👑 Executive Dashboard
-Painel de receita estilo SaaS para o administrador rastrear a taxa de 5% (Underwriting Fee), o ARR projetado e o AUM (Assets Under Management) total da plataforma.
-
-### 📱 PWA Nativo de Alta Performance
-Instalável em Android e iOS para uma experiência de aplicativo nativa fluida. Utiliza Service Workers avançados para garantir que o ticker tape funcione mesmo em conexões instáveis.
-
-### 📉 Live Ticker Tape
-Feed em tempo real de atividades de mercado, negociações e flutuações de preços, criando o "FOMO" necessário para impulsionar a participação.
+- **Exchange (`/`)**: lista de features com preço, variação, sparkline, votos, compra, boost e filing de IPO.
+- **Portfolio (`/portfolio`)**: posições long/short, contratos de opções, P&L e saque de dividendo diário simulado.
+- **Feature (`/feature/:id`)**: gráfico de preços, histórico, comentários, compra/short, opções e status administrativo.
+- **ETFs e Market Indexes**: índices derivados dos arquivos `src/assets/*.ets`.
+- **Ferramentas de mercado**: Sniper Mode (PRO), Quantum Trade, Insider Intel, Foundry, AI Agency, Shark Pitch, ICO e Crash Game.
+- **Admin (`/admin/wealth`)**: painel de receita, AUM, workspace e simulações de mercado.
+- **PWA**: build via `vite-plugin-pwa` com service worker e manifesto instalável.
 
 ---
 
-## 🛠️ Stack Tecnológica de Próxima Geração
+## 🛠️ Stack
 
-O CodeStreet foi construído para ser rápido, escalável e fácil de manter, utilizando o que há de mais moderno no ecossistema web.
-
-| Camada | Tecnologia | Descrição |
-| :--- | :--- | :--- |
-| **Frontend** | [React 19](https://react.dev/) | Utilizando Server Components e melhorias de renderização. |
-| **Bundler** | [Vite](https://vite.dev/) | Para um HMR instantâneo e build otimizado. |
-| **Styling** | [Tailwind CSS v4](https://tailwindcss.com/) | Engine CSS-first para performance extrema e design tokens. |
-| **Backend** | [Node.js](https://nodejs.org/) | Ambiente de execução JavaScript rápido e escalável. |
-| **Framework API** | [Express](https://expressjs.com/) | Estrutura minimalista para rotas e middleware. |
-| **Database** | [SQLite3](https://sqlite.org/) | Banco de dados local robusto com zero configuração. |
-| **PWA** | Vite PWA Plugin | Configuração completa de offline e instalação. |
+| Camada | Tecnologia |
+| :--- | :--- |
+| Frontend | React 19, Vite 8, React Router 7, Tailwind CSS v4, Recharts |
+| Backend | Node.js, Express 5, SQLite (`sqlite3`) |
+| Integrações | `@google/genai` (Gemini, opcional) e `stripe` (checkout simulado) |
+| Testes | Jest + Testing Library + supertest; Playwright em `verify_visuals.py` |
+| PWA | `vite-plugin-pwa` (`generateSW`) |
 
 ---
 
-## 🚀 Guia de Início Rápido
+## 🚀 Guia de início rápido
 
 ### Pré-requisitos
 
-*   **Node.js:** Versão 18.x ou superior (LTS recomendada).
-*   **Gerenciador de Pacotes:** `pnpm` (extremamente recomendado para economia de disco e velocidade).
+- **Node.js 22+**
+- **pnpm 10+** (o `Dockerfile` usa `pnpm@10.34.9`; `package-lock.json` e `pnpm-lock.yaml` estão versionados)
 
 ### Instalação
 
 ```bash
-# Clone este repositório de elite
-git clone git@github.com:juninmd/surprise.git
-
-# Entre na fortaleza
-cd surprise
-
-# Instale as dependências com velocidade máxima
+git clone https://github.com/juninmd/code-street.git
+cd code-street
 pnpm install
 ```
 
-### Executando o Ambiente de Desenvolvimento
+### Desenvolvimento
 
-Para rodar tanto o frontend quanto o backend simultaneamente em modo watch:
+Em dois terminais:
 
-1.  **Iniciar o Backend (API & DB):**
-    ```bash
-    pnpm server
-    ```
-    O servidor estará ouvindo na porta `3000`.
+```bash
+# Terminal 1 — API + SQLite na porta 3000
+ADMIN_TOKEN="$(openssl rand -hex 32)" pnpm run server
 
-    As rotas de administrador (`/api/admin/*`, `POST /api/market/crash`, `POST /api/market/dividends` e `PATCH /api/features/:id/status`) exigem `Authorization: Bearer <ADMIN_TOKEN>`. Sem `ADMIN_TOKEN` definido elas respondem 503 (nunca ficam abertas):
-    ```bash
-    ADMIN_TOKEN="$(openssl rand -hex 32)" pnpm server
-    ```
-    O painel de admin pede esse token na primeira chamada recusada e o guarda só na sessão do navegador.
-
-2.  **Iniciar o Frontend (Vite):**
-    ```bash
-    pnpm dev
-    ```
-    Acesse em `http://localhost:5173`. O Vite faz o proxy automático para a porta 3000.
-
----
-
-## 📂 Arquitetura do Sistema
-
-```text
-surprise/
-├── src/                # Core do Frontend React 19
-│   ├── components/     # UI Atômica e Shadcn-like
-│   ├── hooks/          # Lógica de mercado (useTicker, useMarket)
-│   ├── store/          # Gerenciamento de estado (Zustand/Context)
-│   └── assets/         # Imagens e ícones otimizados
-├── server/             # Motor do Backend
-│   ├── routes/         # Definições de API REST
-│   ├── db/             # Esquemas e sementes do SQLite
-│   └── index.js        # Ponto de entrada Express
-├── public/             # Ativos estáticos e manifesto PWA
-├── scripts/            # Verificação visual e automação de CI/CD
-└── .jules/             # Configurações de agentes e automação local
+# Terminal 2 — Vite na porta 5173, com proxy /api -> http://localhost:3000
+pnpm run dev
 ```
 
+Acesse `http://localhost:5173`.
+
+Variáveis de ambiente:
+
+| Variável | Obrigatória? | Uso |
+| :--- | :--- | :--- |
+| `ADMIN_TOKEN` | Para rotas admin | Sem ela, as rotas admin respondem `503` (fail closed). O painel pede o token na primeira chamada `401` e o guarda apenas em `sessionStorage`. |
+| `GEMINI_API_KEY` | Não | Habilita geração de texto/JSON no Gemini. Sem a chave, as rotas usam fallbacks locais. |
+| `PORT` | Não | Porta do Express (padrão `3000`). |
+
+As rotas protegidas são: `/api/admin/*`, `POST /api/market/crash`, `POST /api/market/dividends` e `PATCH /api/features/:id/status`. Envie `Authorization: Bearer <ADMIN_TOKEN>`.
+
+### Build e produção
+
+```bash
+pnpm run build     # gera dist/ e o service worker
+pnpm run preview   # serve o build Vite localmente
+pnpm run server    # Express serve dist/ + API na porta 3000
+```
+
+### Testes e verificação
+
+```bash
+pnpm test          # Jest (frontend + server/tests)
+pnpm run build     # valida o bundle de produção
+```
+
+`verify_visuals.py` é um smoke visual opcional com Playwright (Python): precisa do servidor e do Vite rodando nas portas `3000`/`5173` e grava `verification_*.png` (ignorado pelo git).
+
+### Docker
+
+```bash
+docker build -t code-street .
+docker run --rm -p 3000:3000 -e ADMIN_TOKEN="$(openssl rand -hex 32)" code-street
+```
+
+O `Dockerfile` usa multi-stage: instala dependências de produção em um estágio separado e copia `dist/` + `server/` para a imagem final sem `pnpm`.
+
 ---
 
-## 🔒 Segurança & Governança
+## 📂 Arquitetura
 
-O CodeStreet segue rigorosos padrões de segurança para garantir a integridade da simulação:
+```text
+code-street/
+├── src/
+│   ├── components/     # UI de mercado, alerts, modais e dashboards
+│   ├── hooks/          # usePolling (pausa com aba oculta)
+│   ├── pages/          # Board, Portfolio, FeatureDetail, AdminWealth, etc.
+│   ├── utils/          # portfolio, adminFetch, haptics, leveling
+│   ├── assets/         # Definições .ets dos ETFs
+│   ├── App.jsx         # Rotas com lazy loading das telas
+│   ├── Layout.jsx      # Shell, navegação desktop/mobile e PWA install
+│   └── index.css       # Tokens de design Tailwind v4
+├── server/
+│   ├── index.js        # Rotas REST, estáticos e fallback do SPA
+│   ├── db.js           # Schema e seed do SQLite
+│   ├── dbAccess.js     # Fila serializada + transações atômicas
+│   ├── adminAuth.js    # Bearer token com timingSafeEqual
+│   ├── gemini.js       # Integração Gemini com fallbacks
+│   └── tests/          # Testes de API e regras
+├── public/             # Manifest e ícones
+├── docs/evidence/      # Evidências visuais de PRs
+├── .github/workflows/  # Validate, Deploy, Security e Release Drafter
+├── Dockerfile
+├── vite.config.js
+└── package.json
+```
 
-*   **Integridade Transacional:** Todas as operações de IPO e Trade são atômicas.
-*   **Global Fee:** Taxa de 5% (Underwriting Fee) embutida na engine para simular rentabilidade SaaS.
-*   **Data Validation:** Validação rigorosa no schema SQLite para evitar injeções e corrupção.
-*   **Audit Trail:** Log completo de transações disponível para o Admin no Dashboard.
+O backend usa uma única conexão SQLite com uma fila em `server/dbAccess.js`: statements são serializados e operações de escrita compostas usam `withTransaction` (`BEGIN`/`COMMIT`/`ROLLBACK`). Valores monetários seguem a regra de centavos/precisão no servidor; a taxa de underwriting de 5% é aplicada nas simulações de mercado.
 
 ---
 
-## 🤝 Ecossistema de Contribuição
+## 🔒 Segurança
 
-O projeto CodeStreet é regido pelo padrão **Antigravity**.
-
-1.  Consulte o [AGENTS.md](./AGENTS.md) para entender as personas de desenvolvimento.
-2.  Verifique o [ROADMAP.md](./ROADMAP.md) para as prioridades atuais.
-3.  Abra uma Issue ou envie um Pull Request seguindo o template.
+- Rotas administrativas exigem `ADMIN_TOKEN` e falham fechadas quando a variável não existe.
+- Entradas numéricas são validadas antes de gravar no SQLite; queries usam parâmetros.
+- Tokens de admin ficam apenas em `sessionStorage` no navegador.
+- Rotas `/api/*` desconhecidas retornam `404` em JSON (não caem no HTML do SPA).
 
 ---
 
 ## 📄 Licença
 
-Distribuído sob a licença **MIT**. Veja `LICENSE` para mais detalhes.
-
----
-
-*"Turning code into capital. Buy the future, short the delay."*
+Distribuído sob a licença MIT.

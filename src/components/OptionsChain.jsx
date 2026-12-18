@@ -3,6 +3,7 @@ import { TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { triggerHaptic } from '../utils/haptics';
 import { addXP } from '../utils/leveling';
+import { getCashBalance } from '../utils/portfolio';
 
 const OptionsChain = ({ featureId, currentPrice }) => {
     const handleXP = (amount) => {
@@ -27,7 +28,7 @@ const OptionsChain = ({ featureId, currentPrice }) => {
         setIsBuying(true);
         triggerHaptic('notification');
 
-        const currentCash = parseFloat(localStorage.getItem('cash_balance') || '0');
+        const currentCash = getCashBalance();
         const totalCost = parseFloat(option.premium) * 100; // 1 contract = 100 shares
 
         if (currentCash < totalCost) {

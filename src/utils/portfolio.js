@@ -55,8 +55,8 @@ export const formatCurrency = (val) => {
 };
 
 export const getCashBalance = () => {
-    const stored = localStorage.getItem('cash_balance');
-    return stored ? parseFloat(stored) : 5000.00; // Starting with $5000 for simulation
+    const stored = parseFloat(localStorage.getItem('cash_balance'));
+    return Number.isFinite(stored) ? stored : 5000.00; // Starting balance for the simulation
 };
 
 export const updateCashBalance = (amount) => {

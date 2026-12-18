@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { TrendingUp, DollarSign, PieChart, AlertTriangle, ArrowRight, Wallet } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { getPortfolio } from '../utils/portfolio';
+import { getPortfolio, getCashBalance } from '../utils/portfolio';
 import PageFallback from '../components/PageFallback';
 import { triggerHaptic } from '../utils/haptics';
 import Sparkline from '../components/Sparkline';
@@ -25,7 +25,7 @@ const Portfolio = () => {
   const fetchPortfolio = async () => {
       try {
         const holdings = getPortfolio(); // [{id, shares, avgPrice}, ...]
-        const cashBalance = parseFloat(localStorage.getItem('cash_balance') || '0');
+        const cashBalance = getCashBalance();
         const lastClaim = parseInt(localStorage.getItem('last_claim_ts') || '0');
         setLastClaimTime(lastClaim);
 
@@ -109,7 +109,7 @@ const Portfolio = () => {
           const json = await res.json();
           if (res.ok) {
               // Add net payout to cash balance
-              const currentCash = parseFloat(localStorage.getItem('cash_balance') || '0');
+              const currentCash = getCashBalance();
               const newCash = currentCash + json.net_payout;
               localStorage.setItem('cash_balance', newCash.toString());
 
