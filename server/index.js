@@ -1382,6 +1382,11 @@ app.post('/api/agency/proposal', async (req, res) => {
     }
 });
 
+// Unknown API routes must not fall through to the SPA shell.
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
 // SPA catch-all: Serve index.html for any unknown routes
 app.get(/.*/, (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');

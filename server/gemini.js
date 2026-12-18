@@ -37,7 +37,7 @@ Example output:
             }
         });
 
-        return response.text.trim();
+        return (response.text || '').trim();
     } catch (error) {
         console.error("Gemini API Error:", error);
         return null;
@@ -79,7 +79,7 @@ Example output:
             }
         });
 
-        const text = response.text().trim();
+        const text = (response.text || '').trim();
         return JSON.parse(text);
     } catch (error) {
         console.error("Gemini API Error (generateBusinessIdea):", error);
@@ -118,7 +118,7 @@ Keep it punchy, actionable, and under 300 words.
             }
         });
 
-        return response.text().trim();
+        return (response.text || '').trim();
     } catch (error) {
         console.error("Gemini API Error (generateExecutionBlueprint):", error);
         return null;
@@ -155,7 +155,7 @@ Return ONLY the raw HTML code. Do not include markdown code blocks (\`\`\`html) 
         });
 
         // Strip markdown code blocks if the model still outputs them
-        let code = response.text.trim();
+        let code = (response.text || '').trim();
         if (code.startsWith('\`\`\`html')) {
             code = code.replace(/^\`\`\`html\n/, '').replace(/\n\`\`\`$/, '');
         } else if (code.startsWith('\`\`\`')) {
@@ -197,7 +197,7 @@ Do not include any other text besides these two assets.
             }
         });
 
-        return response.text().trim();
+        return (response.text || '').trim();
     } catch (error) {
         console.error("Gemini API Error (generateMarketingAssets):", error);
         return null;
@@ -237,7 +237,7 @@ Return ONLY valid JSON.
             }
         });
 
-        const text = response.text().trim();
+        const text = (response.text || '').trim();
         return JSON.parse(text);
     } catch (error) {
         console.error("Gemini API Error (generateAgencyProposal):", error);
@@ -279,7 +279,7 @@ Return ONLY valid JSON.
             }
         });
 
-        const text = response.text().trim();
+        const text = (response.text || '').trim();
         return JSON.parse(text);
     } catch (error) {
         console.error("Gemini API Error (generateVCPitch):", error);
@@ -318,7 +318,7 @@ Example output:
             }
         });
 
-        return response.text.trim();
+        return (response.text || '').trim();
     } catch (error) {
         console.error("Gemini API Error (generateMidasHype):", error);
         return null;
